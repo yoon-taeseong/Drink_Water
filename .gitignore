@@ -60,3 +60,9 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# 실험 기록
+probe-logs/
+
+# 앱 빌드 결과
+dist/
