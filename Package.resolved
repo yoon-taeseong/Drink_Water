@@ -1,0 +1,14 @@
+{
+  "originHash" : "17dd23e3a6c811f1ea0be08a95fe3f40522407d17eda7258ce4fb612740d2e0b",
+  "pins" : [
+    {
+      "identity" : "openmultitouchsupport",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/KrishKrosh/OpenMultitouchSupport.git",
+      "state" : {
+        "revision" : "fb6991fa1ece8c5faa8eef49190beb2baf071694"
+      }
+    }
+  ],
+  "version" : 3
+}
