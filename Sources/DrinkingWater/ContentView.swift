@@ -15,7 +15,7 @@ struct ContentView: View {
 
     let session: Session
     let scale: ScaleModel
-    @State private var dots = DotRenderer(space: NSScreen.main?.colorSpace?.cgColorSpace)
+    @State private var dots = DotRenderer()
     @State private var popup: Popup?
     /// 팝업이 닫힌 뒤에 할 일. 창이 다 닫혀야 키보드가 측정 화면으로 온다.
     @State private var afterPopup: (() -> Void)?
@@ -56,7 +56,7 @@ struct ContentView: View {
 
             DotScreen(
                 renderer: dots, scene: scene, weight: { Double(scale.liveWeight) },
-                isPaused: activeState == .inactive || popup != nil
+                isPaused: activeState == .inactive || popup != nil, window: { window }
             )
             .accessibilityLabel(screenLabel)
             .accessibilityHidden(phase != nil || store.isNew)

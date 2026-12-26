@@ -78,6 +78,37 @@ struct DotTests {
         #expect(pixel.first! > 140 && pixel.dropFirst(2).first! < 60 && pixel.last! == 255)
     }
 
+    /// 물이 없으면 움직이는 것이 없으므로 그림을 새로 만들지 않고, 물이 생기면 새로 만든다.
+    @Test func reusesImageWhileNothingMoves() {
+        let renderer = DotRenderer(), start = Date(timeIntervalSinceReferenceDate: 0)
+        func image(_ total: Int, _ palette: Palette = .color, at frame: Int) -> CGImage? {
+            renderer.frame(
+                .tank(day: "d", total: total, goal: 2_000), weight: 0, size: CGSize(width: 688, height: 178), scale: 1, palette: palette,
+                at: start.addingTimeInterval(Double(frame) / 30), still: false
+            )
+        }
+        for i in 0..<60 { _ = image(0, at: i) }
+        let empty = image(0, at: 60)
+        #expect(empty != nil && image(0, at: 61) === empty)
+        let mono = image(0, .mono, at: 62)
+        #expect(mono !== empty)
+        #expect(image(400, .mono, at: 63) !== mono)
+    }
+
+    /// 창이 다른 모니터로 가면 그 색 공간으로 새로 그리고, 그대로 있으면 다시 만들지 않는다.
+    @Test func followsColorSpaceOfScreen() {
+        let renderer = DotRenderer(), other = CGColorSpace(name: CGColorSpace.displayP3)!
+        func image(_ space: CGColorSpace?) -> CGImage? {
+            renderer.frame(
+                .tank(day: "d", total: 0, goal: 2_000), weight: 0, size: CGSize(width: 688, height: 178), scale: 1, space: space, palette: .color, at: .now,
+                still: true
+            )
+        }
+        let first = image(nil), moved = image(other)
+        #expect(first?.colorSpace == CGColorSpace(name: CGColorSpace.sRGB) && moved?.colorSpace == other)
+        #expect(image(other) === moved && image(nil) === moved)
+    }
+
     /// 저장한 뒤 물이 차오르고, 다 차오른 다음에야 숫자가 모두 하얘진다.
     @Test func pourRisesOverTime() {
         let renderer = DotRenderer(), start = Date(timeIntervalSinceReferenceDate: 0)

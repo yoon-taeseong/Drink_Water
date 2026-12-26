@@ -93,7 +93,7 @@ struct Fish {
             let w = pose.yaw(s * Self.lag) + pose.swing * (s * s * 0.95 + 0.06) * sin(pose.beat - s * 2.7)
             return Face(d: V3(cos(w), 0, sin(w)), s: V3(-sin(w), 0, cos(w)))
         }
-        let N = 20, M = 28
+        let N = 20, M = 14 // 길이와 둘레의 조각 수. 더 늘려도 점 화면에서는 거의 같아 보이고 CPU만 더 쓴다.
         var spine: [Joint] = [], p = V3.zero
         for i in 0...N {
             let s = Double(i) / Double(N), f = face(s)
@@ -205,7 +205,7 @@ struct Fish {
         switch part.kind {
         case .body(let light, let up, let s, let k):
             let base = mix(belly, back, ease((up + 0.95) / 1.15))
-            let scaled = s > 0.28 && s < 0.9 && up > -0.45 && (Int((s * 20 + 0.5).rounded()) + (k >> 1)) % 2 != 0
+            let scaled = s > 0.28 && s < 0.9 && up > -0.45 && (Int((s * 20 + 0.5).rounded()) + k) % 2 != 0
             let l = 0.5 + light * 0.64 + (scaled ? 0.07 : 0) // 바닥에서 되비치는 빛 .5
             g.setColor(l > 0.94 ? mix(base, V3(repeating: 1), (l - 0.94) * 1.2) : mix(base * shade + dark * 0.12, base, l / 0.94))
             g.setLineWidth(0.7)
