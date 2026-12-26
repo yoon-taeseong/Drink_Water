@@ -3,7 +3,6 @@ import Testing
 @testable import DrinkingWater
 
 enum NSImageCheck {
-    /// 아이콘의 선이 실제로 그려지는지 본다.
     @MainActor static func draws(_ icon: CupIcon) -> Bool {
         let context = CGContext(
             data: nil, width: 24, height: 24, bitsPerComponent: 8, bytesPerRow: 96,
@@ -19,7 +18,6 @@ enum NSImageCheck {
 
 @MainActor
 struct DotTests {
-    /// 최소 창(33줄), 기본 창(45줄), 큰 창
     @Test(arguments: [33, 45, 69, 120])
     func waterStopsBelowDigitTopUntilGoal(rows: Int) {
         let tank = Tank(rows: rows)
@@ -35,7 +33,6 @@ struct DotTests {
         #expect(tank.surface(level: Tank.level(0), full: 0) > Double(rows) + 1.5)
     }
 
-    /// 숫자가 있는 자리에서 검은 점과 흰 점을 센다.
     private func digits(_ total: Int, _ goal: Int?, size: CGSize) -> (black: Int, white: Int, blue: Int) {
         let renderer = DotRenderer()
         _ = renderer.frame(
@@ -61,7 +58,6 @@ struct DotTests {
         #expect(none.black > 100 && none.white == 0 && none.blue == 0)
     }
 
-    /// 바뀐 점만 다시 찍어도 처음부터 그린 그림과 같고, 물은 파랗다.
     @Test func stampsOnlyChangedDotsWithoutLeftovers() throws {
         func image(_ renderer: DotRenderer, _ total: Int) throws -> [UInt8] {
             let image = try #require(renderer.frame(
@@ -73,12 +69,10 @@ struct DotTests {
         _ = try image(used, 2_000)
         let after = try image(used, 400), fresh = try image(DotRenderer(), 400)
         #expect(after == fresh)
-        // 맨 아랫줄 왼쪽 점의 가운데. 값은 파랑, 초록, 빨강, 투명도 차례다.
         let pixel = fresh[((used.rows * 5 - 3) * used.columns * 5 + 2) * 4 ..< ((used.rows * 5 - 3) * used.columns * 5 + 3) * 4]
         #expect(pixel.first! > 140 && pixel.dropFirst(2).first! < 60 && pixel.last! == 255)
     }
 
-    /// 물이 없으면 움직이는 것이 없으므로 그림을 새로 만들지 않고, 물이 생기면 새로 만든다.
     @Test func reusesImageWhileNothingMoves() {
         let renderer = DotRenderer(), start = Date(timeIntervalSinceReferenceDate: 0)
         func image(_ total: Int, _ palette: Palette = .color, at frame: Int) -> CGImage? {
@@ -95,7 +89,6 @@ struct DotTests {
         #expect(image(400, .mono, at: 63) !== mono)
     }
 
-    /// 창이 다른 모니터로 가면 그 색 공간으로 새로 그리고, 그대로 있으면 다시 만들지 않는다.
     @Test func followsColorSpaceOfScreen() {
         let renderer = DotRenderer(), other = CGColorSpace(name: CGColorSpace.displayP3)!
         func image(_ space: CGColorSpace?) -> CGImage? {
@@ -109,7 +102,6 @@ struct DotTests {
         #expect(image(other) === moved && image(nil) === moved)
     }
 
-    /// 저장한 뒤 물이 차오르고, 다 차오른 다음에야 숫자가 모두 하얘진다.
     @Test func pourRisesOverTime() {
         let renderer = DotRenderer(), start = Date(timeIntervalSinceReferenceDate: 0)
         let scene = DotRenderer.Scene.tank(day: "d", total: 2_000, goal: 2_000), size = CGSize(width: 788, height: 238)
@@ -130,7 +122,6 @@ struct DotTests {
 
     // MARK: 첫 실행
 
-    /// 시연은 열 때마다 처음부터 시작하고 13초마다 되풀이한다. 설명은 그림과 같은 시각을 읽는다.
     @Test func demoStartsOverAndLoops() {
         let renderer = DotRenderer(), size = CGSize(width: 688, height: 178)
         var time = 0.0
@@ -145,7 +136,7 @@ struct DotTests {
         #expect(play(demo, for: 2) == "손가락 하나를 대고")
         #expect(play(demo, for: 1) == "그대로 둔 채 컵을 올리면")
         #expect(play(demo, for: 5) == "목표를 정하면 마신 만큼 어항에 물이 찹니다")
-        #expect(play(demo, for: 5, still: true) == "목표를 정하면 마신 만큼 어항에 물이 찹니다") // 창이 뒤에 있는 동안 그 장면에 멈춘다
+        #expect(play(demo, for: 5, still: true) == "목표를 정하면 마신 만큼 어항에 물이 찹니다")
         #expect(play(demo, for: 6) == "손가락 하나를 대고")
         _ = play(demo, for: 5)
         _ = play(.mine(Cup(name: "유리컵", color: "sky", icon: "glass", weight: 0)), for: 0.1)

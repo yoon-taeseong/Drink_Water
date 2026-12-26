@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 점 화면이 화소 값으로도 쓰는 색
 struct Tone: ShapeStyle, Equatable {
     let rgb: SIMD3<Double>
 
@@ -13,7 +12,6 @@ struct Tone: ShapeStyle, Equatable {
     }
 }
 
-/// 크기와 색은 design/drafts/a6-dots.html의 값이다.
 enum Style {
     static let windowSize = CGSize(width: 820, height: 560)
     static let windowMinSize = CGSize(width: 720, height: 500)
@@ -22,7 +20,6 @@ enum Style {
     static let bottomHeight: CGFloat = 268
     static let margin: CGFloat = 16
     static let dotPitch: CGFloat = 5
-    /// 메뉴 막대 팝오버. 크기는 design/menubar/index.html의 값이다.
     static let popoverSize = CGSize(width: 300, height: 320)
     static let popoverDotPitch: CGFloat = 4
 }
@@ -39,7 +36,6 @@ struct Palette: Equatable {
     var fin = Tone(0xffb871)
     var lamp = Tone(0xff5a1c)
     var danger = Tone(0xcc5a54)
-    /// "물 떠왔어요"처럼 화면에서 가장 중요한 버튼
     var primary = Tone(0x0066d6)
     var isMono = false
 
@@ -54,7 +50,6 @@ struct Palette: Equatable {
     let edge = Tone(0x8e8e96)
 
     static let color = Palette()
-    /// 맥이 다크 모드일 때 쓴다. 초안의 흑백 색 그대로라 바탕은 밝은 회색이다.
     static let mono = Palette(
         body: Tone(0xe4e4e4), panel: Tone(0xf4f4f4), screen: Tone(0xeeeeee), dotOff: Tone(0xdedede),
         text: Tone(0x1c1c1c), secondaryText: Tone(0x555555), water: Tone(0x6a6a6a), fish: Tone(0x1c1c1c),
@@ -66,7 +61,6 @@ extension EnvironmentValues {
     @Entry var palette = Palette.color
 }
 
-/// id는 저장된 컵이 가리키므로 바꾸지 않는다.
 struct CupColor: Identifiable {
     let id: String
     let name: LocalizedStringResource
@@ -83,7 +77,6 @@ struct CupColor: Identifiable {
 
     static func find(_ id: String) -> CupColor { all.first { $0.id == id } ?? all[4] }
 
-    /// n번째로 더하는 컵의 첫 색. 이웃한 컵끼리 비슷한 색이 되지 않게 고른 순서다.
     static func initial(_ index: Int) -> String { all[[4, 1, 3, 8, 7, 5, 2, 0, 6, 9, 10, 11][index % 12]].id }
 }
 

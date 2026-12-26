@@ -1,5 +1,4 @@
 #!/bin/bash
-# dist/Drinking Water.app을 만든다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,7 +15,6 @@ plutil -lint -s Resources/*.lproj/Localizable.strings
 cp -R Resources/*.lproj "$app/Contents/Resources/"
 install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/DrinkingWater"
 
-# 기록은 번들 ID별로 저장된다. 바꾸면 기존 기록이 보이지 않는다.
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

@@ -2,11 +2,9 @@ import AppKit
 import Observation
 import OpenMultitouchSupport
 
-/// 트랙패드 터치를 `Weighing`에 넘긴다. 측정 중에만 트랙패드를 읽는다.
 @MainActor
 @Observable
 final class ScaleModel {
-    /// 단계가 바뀔 때만 바뀐다. 터치마다 바뀌는 값은 화면 전체를 다시 그리지 않도록 관찰하지 않는다.
     private(set) var phase: Weighing.Phase?
     @ObservationIgnored private var weighing: Weighing?
     @ObservationIgnored private(set) var liveWeight: Float = 0
@@ -16,12 +14,10 @@ final class ScaleModel {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     private let manager = OMSManager.shared
 
-    /// 장치 목록은 앱을 켤 때 한 번만 만들어진다. 켜 둔 채로는 결과가 바뀌지 않는다.
     private var trackpad: OMSDeviceInfo? {
         manager.availableDevices.first { $0.isBuiltIn && !$0.deviceName.contains("Touch Bar") }
     }
 
-    /// 재지 않고 트랙패드가 있는지만 본다.
     func checkTrackpad() { trackpadMissing = trackpad == nil }
 
     func start() {
@@ -57,18 +53,16 @@ final class ScaleModel {
         phase = nil
     }
 
-    /// 재는 동안의 키와 클릭. 처리했으면 true를 돌려준다. 앱 창과 메뉴 막대가 함께 쓴다.
     func handle(_ event: NSEvent, save: (Double) -> Void) -> Bool {
-        // 컵 무게로 눌린 클릭을 모두 버린다.
         guard event.type == .keyDown else { return true }
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         if event.isARepeat { return true }
         switch (event.keyCode, phase) {
-        case (53, _): // Esc
+        case (53, _):
             cancel()
-        case (49, .done), (49, .failed): // Space
+        case (49, .done), (49, .failed):
             start()
-        case (36, .done(let weight)), (76, .done(let weight)): // Return, Enter
+        case (36, .done(let weight)), (76, .done(let weight)):
             save(Double(weight))
         default:
             break
@@ -83,7 +77,6 @@ final class ScaleModel {
     }
 
     private func receive(_ touches: [OMSTouchData]) {
-        // 무게는 컵이 만든 터치(hovering 포함)에도 나뉘므로 모두 더한다. 손가락 id로는 접촉 여부만 본다.
         let total = touches.reduce(0) { $0 + $1.pressure }
         let active = touches.filter { $0.state == .making || $0.state == .touching }
         let hasFinger = active.contains { $0.id == fingerID }

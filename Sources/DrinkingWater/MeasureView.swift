@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 재는 동안의 글. 화면과 VoiceOver가 함께 쓴다.
 struct MeasureText {
     let title: String
     let detail: String
@@ -39,7 +38,6 @@ struct MeasureText {
         AccessibilityNotification.Announcement("\(title). \(detail)").post()
     }
 
-    /// 저장하면 오늘 목표가 어떻게 되는지
     @MainActor
     private static func after(_ water: Double, _ session: Session) -> String {
         let store = session.store, today = session.today
@@ -53,7 +51,6 @@ struct MeasureText {
 }
 
 extension DotRenderer.Scene {
-    /// 재는 동안의 점 그림
     @MainActor
     init(_ phase: Weighing.Phase, _ session: Session) {
         let cup = session.target == .water ? session.store.cup : nil
@@ -85,7 +82,6 @@ struct MeasureBar: View {
     }
 }
 
-/// 컵 무게로 클릭이 눌릴 수 있어 누를 것을 두지 않는다.
 struct MeasurePanel: View {
     let phase: Weighing.Phase
     let session: Session
@@ -102,14 +98,13 @@ struct MeasurePanel: View {
                 Spacer()
             }
             .frame(width: 200, alignment: .leading)
-            .accessibilityElement(children: .contain) // 단계와 안내를 섞지 않고 차례로 읽게 한다
+            .accessibilityElement(children: .contain)
             Rectangle().fill(palette.line).frame(width: 1)
             VStack(alignment: .leading, spacing: 6) {
                 Text(text.title).font(.system(size: isDone ? 34 : 26, weight: .bold)).tracking(-0.5).foregroundStyle(palette.text)
                     .accessibilityAddTraits(.isHeader)
                 Text(text.detail).font(.system(size: 14)).foregroundStyle(palette.secondaryText).lineSpacing(2)
                 if isWeighing {
-                    // VoiceOver로 무게를 읽는 자리. 화면에는 점으로 그린 숫자가 있다.
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
                         Color.clear.frame(width: 1, height: 1).accessibilityElement().accessibilityLabel("지금 무게 \(grams(weight()))").accessibilityAddTraits(.isStaticText)
                     }
@@ -139,7 +134,6 @@ struct MeasurePanel: View {
     }
 }
 
-/// 지금 누를 수 있는 키. 메뉴 막대에서는 작게 그린다.
 struct KeyHints: View {
     let phase: Weighing.Phase
     let session: Session

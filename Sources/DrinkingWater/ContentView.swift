@@ -17,40 +17,29 @@ struct ContentView: View {
     let scale: ScaleModel
     @State private var dots = DotRenderer()
     @State private var popup: Popup?
-    /// 팝업이 닫힌 뒤에 할 일. 창이 다 닫혀야 키보드가 측정 화면으로 온다.
     @State private var afterPopup: (() -> Void)?
     @State private var notice: String?
-    /// 정말 지울지 묻고 있는 컵
     @State private var removing: Cup?
     @State private var newEntry: Date?
-    // 첫 실행
-    /// 판 안에서 적고 있는 컵. 재다가 취소해도 남는다.
     @State private var draft = CupForm.newCup([])
     @State private var isNaming = false
-    /// 판 안에서 쓰고 있는 목표
     @State private var goalText = ""
-    /// 이 창에서 방금 다음 단계로 넘어왔다. 앱을 열었거나 재다가 취소했을 때와 달리 새 화면이 움직이며 들어온다.
     @State private var hasMoved = false
     @State private var showsTip = false
     @State private var tipTimer: Task<Void, Never>?
     @State private var isDark = false
     @State private var window: NSWindow?
-    /// 맥이 최소 높이에 따로 더하는 창 위쪽 줄의 높이. 창이 뜨면 다시 재고, 처음 값은 저장된 창 크기를 되살릴 때 쓰인다.
     @State private var titleHeight: CGFloat = 52
     @State private var monitor: Any?
     @FocusState private var focus: Spot?
-    /// Tab으로 옮겨 다니는 중. 창이 뜰 때 저절로 잡힌 초점이 Space를 가져가지 않게 구분한다.
     @State private var usesTab = false
-    /// 팝업을 Tab으로 열었는지. 마우스로 열었으면 닫은 뒤의 Space가 다시 측정을 시작한다.
     @State private var openedByTab = false
     @Environment(\.controlActiveState) private var activeState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var store: Store { session.store }
     private var palette: Palette { isDark ? .mono : .color }
-    /// 이 창에서 재고 있을 때만 있다. 메뉴 막대에서 재는 동안에는 nil이다.
     private var phase: Weighing.Phase? { session.place == .window ? scale.phase : nil }
-    /// 손가락이나 컵을 기다리는 중. 다른 앱이 앞에 있어도 측정은 이어지므로 점 화면도 멈추지 않는다.
     private var isWeighing: Bool {
         switch phase {
         case .finger, .cup: true
@@ -123,7 +112,7 @@ struct ContentView: View {
             Text("\"\(cup.name)\"\(cup.particle) 지워집니다. 마신 물 기록은 그대로 남습니다.")
         }
         .environment(\.palette, palette)
-        .preferredColorScheme(.light) // 흑백도 바탕이 밝다. 시스템의 다크 모드는 색을 고르는 데만 쓴다.
+        .preferredColorScheme(.light)
         .onReceive(NSApplication.shared.publisher(for: \.effectiveAppearance)) {
             isDark = $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         }
@@ -132,7 +121,7 @@ struct ContentView: View {
             if let phase { MeasureText(phase, session).announce() }
         }
         .onChange(of: scale.phase) { _, phase in
-            if phase != nil { closeTip() } // 메뉴 막대에서 재기 시작해도 닫는다
+            if phase != nil { closeTip() }
         }
         .onChange(of: step, initial: true) { _, step in
             if step == .cup { scale.checkTrackpad() }
@@ -149,7 +138,6 @@ struct ContentView: View {
             }
             if store.unreadable { notice = Self.unreadable }
         }
-        // 창을 닫아도 앱이 남고 onDisappear는 불리지 않는다. 취소하지 않으면 메뉴 막대에서도 잴 수 없다.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) {
             if $0.object as? NSWindow === window, phase != nil { scale.cancel() }
         }
@@ -171,7 +159,6 @@ struct ContentView: View {
             return isNaming ? .mine(cup) : .demo(still: reduceMotion || scale.trackpadMissing)
         }
         guard !store.isNew else { return .blank }
-        // 목표 단계에서는 쓰고 있는 목표를 미리 보여 준다.
         let goal = step == .goal ? GoalFields.goal(goalText) : store.goal(on: session.day)
         return .tank(day: Days.key(session.day), total: store.total(on: session.day), goal: goal)
     }
@@ -202,7 +189,7 @@ struct ContentView: View {
     private func sheet(_ popup: Popup) -> some View {
         switch popup {
         case .calendar:
-            let size = window?.contentLayoutRect.size ?? Style.windowSize // 팝업은 창 위쪽 줄 아래에서 시작한다
+            let size = window?.contentLayoutRect.size ?? Style.windowSize
             CalendarView(session: session, showsRing: usesTab && focus == .calendar)
                 .frame(width: min(Style.calendarSize.width, size.width - 24), height: min(Style.calendarSize.height, size.height - 8))
         case .goal:
@@ -218,10 +205,9 @@ struct ContentView: View {
 
     // MARK: 동작
 
-    /// 첫 실행의 1단계에서는 창을 띄우지 않고 판 안에서 컵 정보를 받는다.
     private func addCup() {
         guard step == .cup else { return open(.cup(nil)) }
-        scale.checkTrackpad() // 창이 뜨자마자 불리면 아직 확인하기 전이다
+        scale.checkTrackpad()
         if !scale.trackpadMissing { isNaming = true }
     }
 
@@ -242,7 +228,7 @@ struct ContentView: View {
     }
 
     private func leaveGoal() {
-        usesTab = false // 판의 버튼이 사라졌으니 다음 Space는 측정을 시작한다
+        usesTab = false
         hasMoved = true
     }
 
@@ -252,7 +238,7 @@ struct ContentView: View {
     }
 
     private func start(_ target: Session.Target) {
-        guard scale.phase == nil else { return } // 메뉴 막대에서 재고 있다
+        guard scale.phase == nil else { return }
         guard !store.unreadable else { return notice = Self.unreadable }
         isNaming = false
         hasMoved = false
@@ -271,7 +257,7 @@ struct ContentView: View {
             newEntry = store.entries.last?.date
             if isFirst {
                 tipTimer = Task {
-                    if !reduceMotion { try? await Task.sleep(for: .seconds(2.4)) } // 물이 다 찬 뒤
+                    if !reduceMotion { try? await Task.sleep(for: .seconds(2.4)) }
                     if !Task.isCancelled { showsTip = true }
                 }
             }
@@ -282,7 +268,6 @@ struct ContentView: View {
         scale.cancel()
     }
 
-    /// 오늘 기록이나 목표를 바꾸고, 물이 바뀐 만큼 차오르게 한다. 아직 마신 물이 없으면 비를 내리지 않는다.
     private func pour(_ change: () -> Void) {
         let now = Date.now, share = store.share(on: now), total = store.total(on: now)
         change()
@@ -296,23 +281,19 @@ struct ContentView: View {
         }
     }
 
-    /// 키와 클릭을 처리하고, 처리했으면 true를 돌려준다.
     private func handle(_ event: NSEvent) -> Bool {
         guard scale.phase != nil else { return handleHome(event) }
         guard phase != nil else { return false }
-        // 재는 동안의 클릭은 모두 버려져서, 다른 앱에 갔다가 돌아와도 이 창이 키 창이 되지 않을 수 있다. 그대로 두면 저장한 뒤에도 점 화면이 멈춘다.
         window?.makeKey()
         return scale.handle(event, save: save)
     }
 
-    /// Space는 고른 컵으로, 숫자 키는 그 번호의 컵으로 잰다. 팝업이 열려 있거나 Tab으로 버튼에 가 있으면 넘긴다.
     private func handleHome(_ event: NSEvent) -> Bool {
-        guard event.window === window || popup != nil else { return false } // 메뉴 막대의 팝오버에서 누른 것이다
-        if event.type != .keyDown { usesTab = false } else if event.keyCode == 48 { usesTab = true } // Tab
+        guard event.window === window || popup != nil else { return false }
+        if event.type != .keyDown { usesTab = false } else if event.keyCode == 48 { usesTab = true }
         guard event.type == .keyDown, window?.attachedSheet == nil, popup == nil, notice == nil, removing == nil else { return false }
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
-        // 첫 실행의 판에서 입력하는 동안에는 키를 넘긴다.
-        if step == .goal { return event.keyCode == 53 } // Esc로는 넘어가지 않는다. 건너뛰려면 버튼을 누른다.
+        if step == .goal { return event.keyCode == 53 }
         if step == .cup, isNaming {
             if event.keyCode == 53 { isNaming = false }
             return event.keyCode == 53
@@ -323,7 +304,7 @@ struct ContentView: View {
         }
         let isOnButton = usesTab && focus != nil && focus != .cups
         let number = event.characters.flatMap(Int.init) ?? 0
-        if event.keyCode == 49, !isOnButton { // Space
+        if event.keyCode == 49, !isOnButton {
             if !event.isARepeat { if store.cups.isEmpty { addCup() } else { start(.water) } }
         } else if store.cups.indices.contains(number - 1), number <= 9 {
             if !event.isARepeat {
@@ -331,7 +312,7 @@ struct ContentView: View {
                 start(.water)
             }
         } else {
-            return [36, 76].contains(event.keyCode) && !usesTab // Return, Enter
+            return [36, 76].contains(event.keyCode) && !usesTab
         }
         return true
     }
@@ -343,7 +324,6 @@ private struct WindowReader: NSViewRepresentable {
     final class Reader: NSView {
         var found: ((NSWindow?) -> Void)?
         override func viewDidMoveToWindow() {
-            // 빈 도구 막대가 있으면 창 버튼이 위쪽 줄의 가운데로 내려온다.
             window?.toolbar = NSToolbar()
             window?.toolbarStyle = .unified
             found?(window)

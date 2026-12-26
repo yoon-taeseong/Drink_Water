@@ -1,10 +1,8 @@
 import SwiftUI
 
 extension Days {
-    /// 앱의 언어로 쓴 날짜. 한국어는 "2026년 12월", 영어는 "December 2026"처럼 순서도 다르다.
     static var style: Date.FormatStyle { Date.FormatStyle(locale: locale, calendar: calendar) }
 
-    /// 그 달의 날짜를 일요일부터 일곱 칸씩. 달 밖의 칸은 nil.
     static func weeks(of month: Date) -> [[Date?]] {
         let start = Days.month(month), count = calendar.range(of: .day, in: .month, for: start)!.count
         var cells: [Date?] = Array(repeating: nil, count: calendar.component(.weekday, from: start) - 1)
@@ -81,11 +79,9 @@ struct MiniCalendar: View {
 
 struct CalendarView: View {
     let session: Session
-    /// 키보드로 열었으면 고른 날에 테두리를 보여 준다.
     @State var showsRing: Bool
     @State private var month: Date
     @State private var cursor: Date
-    /// 월을 고르는 중이면 그 해의 1월
     @State private var year: Date?
     @State private var direction = 0.0
     @FocusState private var isGridFocused: Bool
@@ -113,7 +109,6 @@ struct CalendarView: View {
         .background(palette.dialog)
         .foregroundStyle(palette.text)
         .onAppear { isGridFocused = true }
-        // 위쪽 버튼을 누른 뒤에도 화살표로 날짜를 옮길 수 있게 팝업 전체에서 받는다.
         .onKeyPress(.leftArrow) { move(-1) }
         .onKeyPress(.rightArrow) { move(1) }
         .onKeyPress(.upArrow) { move(-7) }
@@ -168,7 +163,6 @@ struct CalendarView: View {
         .frame(height: 30)
     }
 
-    /// 오늘을 고르되 달력은 닫지 않는다.
     private func goToday() {
         session.show(session.today)
         show(Days.month(session.today))
@@ -191,7 +185,6 @@ struct CalendarView: View {
 
     private func show(_ target: Date, cursor day: Date? = nil) {
         direction = target > month ? 1 : -1
-        // 화살표가 시작할 날: 보고 있던 날, 없으면 오늘, 없으면 1일
         cursor = day ?? [session.day, session.today].first { Days.month($0) == target } ?? target
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { month = target }
     }
@@ -238,7 +231,6 @@ struct CalendarView: View {
         }
     }
 
-    /// 화살표로 날짜를 옮기면 달도 따라 넘어간다.
     private func move(_ step: Int) -> KeyPress.Result {
         guard year == nil else { return .ignored }
         let day = Days.adding(step, .day, to: cursor)
@@ -354,7 +346,6 @@ private struct DayStyle: ButtonStyle {
     }
 }
 
-/// 그날 목표를 얼마나 채웠는지 보여 주는 점 줄
 private struct ShareDots: View {
     let share: Double
     @Environment(\.palette) private var palette

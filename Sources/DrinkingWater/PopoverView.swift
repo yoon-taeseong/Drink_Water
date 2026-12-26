@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 메뉴 막대에서 여는 작은 창. 열 때마다 새로 만들고, 늘 오늘만 보여 준다.
 struct PopoverView: View {
     let session: Session
     let scale: ScaleModel
@@ -11,7 +10,6 @@ struct PopoverView: View {
     @State private var isDark = false
     @State private var monitor: Any?
     @FocusState private var focus: Spot?
-    /// Tab으로 옮겨 다니는 중
     @State private var usesTab = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
@@ -26,7 +24,6 @@ struct PopoverView: View {
         Group {
             if let phase { measuring(phase) } else { home }
         }
-        // 두 화면의 크기가 같아야 커서가 창 밖에 남지 않는다. 남으면 컵 무게로 눌린 클릭이 다른 앱에 간다.
         .frame(width: Style.popoverSize.width, height: Style.popoverSize.height, alignment: .top)
         .font(.system(size: 13))
         .foregroundStyle(palette.text)
@@ -117,7 +114,6 @@ struct PopoverView: View {
         .accessibilityAddTraits(.isStaticText)
     }
 
-    /// 앱 창에서는 알림으로 띄우는 말
     private var notice: String? {
         store.unreadable ? ContentView.unreadable : scale.trackpadMissing ? ContentView.trackpadMissing : nil
     }
@@ -145,7 +141,6 @@ struct PopoverView: View {
 
     // MARK: 재는 동안
 
-    /// 컵 무게로 클릭이 눌릴 수 있어 누를 것을 두지 않는다.
     private func measuring(_ phase: Weighing.Phase) -> some View {
         let text = MeasureText(phase, session)
         let (step, name): (Int?, LocalizedStringKey) = switch phase {
@@ -213,22 +208,20 @@ struct PopoverView: View {
         openApp()
     }
 
-    /// 키와 클릭을 처리하고, 처리했으면 true를 돌려준다.
     private func handle(_ event: NSEvent) -> Bool {
         if phase != nil {
-            // 바깥이 눌려 키를 받지 못하게 됐으면, 이 창을 누를 때 되찾는다.
             if event.type != .keyDown { window?.makeKey() }
             return scale.handle(event, save: save)
         }
         guard scale.phase == nil, let window, event.window === window else { return false }
-        if event.type != .keyDown { usesTab = false } else if event.keyCode == 48 { usesTab = true } // Tab
+        if event.type != .keyDown { usesTab = false } else if event.keyCode == 48 { usesTab = true }
         guard event.type == .keyDown else { return false }
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         let isOnButton = usesTab && focus != nil && focus != .cups
         let number = event.characters.flatMap(Int.init) ?? 0
-        if event.keyCode == 53 { // Esc
+        if event.keyCode == 53 {
             popover.performClose(nil)
-        } else if event.keyCode == 49, !isOnButton { // Space
+        } else if event.keyCode == 49, !isOnButton {
             if !event.isARepeat { if store.cups.isEmpty { register() } else { start() } }
         } else if store.cups.indices.contains(number - 1), number <= 9 {
             if !event.isARepeat {
@@ -236,7 +229,7 @@ struct PopoverView: View {
                 start()
             }
         } else {
-            return [36, 76].contains(event.keyCode) && !usesTab // Return, Enter
+            return [36, 76].contains(event.keyCode) && !usesTab
         }
         return true
     }
@@ -257,7 +250,6 @@ private struct Note: View {
     }
 }
 
-/// 컵 고르기. Tab으로 가 있으면 화살표로도 고른다.
 private struct CupPick: View {
     let store: Store
     let cup: Cup

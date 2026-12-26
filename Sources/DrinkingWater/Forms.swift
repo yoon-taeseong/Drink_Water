@@ -40,16 +40,13 @@ private struct FieldBox: ViewModifier {
     }
 }
 
-/// 컵 정보. 더할 때와 고칠 때 같은 창을 쓴다. 더할 때는 이 창을 닫은 뒤 무게를 잰다.
 struct CupForm: View {
     static let maxName = 12
-    /// "이름:"과 "색상:"의 자리. 영어는 더 길다.
     static let labelWidth: CGFloat = Days.isKorean ? 44 : 50
 
     let title: LocalizedStringKey
     let action: LocalizedStringKey
     let submit: (Cup) -> Void
-    /// 새 컵이면 nil이다.
     let remove: (() -> Void)?
     @State private var cup: Cup
     @State private var showsIcons = false
@@ -57,7 +54,6 @@ struct CupForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
 
-    /// cup이 nil이면 새 컵이다.
     init(cup: Cup?, cups: [Cup], submit: @escaping (Cup) -> Void, remove: (() -> Void)? = nil) {
         title = cup.map { "‘\($0.name)’ 정보" } ?? "컵 추가"
         action = cup == nil ? "빈 컵 재기" : "확인"
@@ -67,15 +63,12 @@ struct CupForm: View {
     }
 
     static func newCup(_ cups: [Cup]) -> Cup {
-        // 컵을 지운 뒤에도 이름이 겹치지 않게 아직 쓰지 않은 번호를 고른다.
         let numbered = ((cups.count + 1)...).lazy.map { String(localized: "컵 \($0)") }.first { name in !cups.contains { $0.name == name } }!
         return Cup(name: cups.isEmpty ? String(localized: "유리컵") : numbered, color: CupColor.initial(cups.count), icon: CupIcon.all[0].id, weight: 0)
     }
 
-    /// 저장할 이름. 비었으면 저장할 수 없다.
     static func trimmed(_ name: String) -> String { String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxName)) }
 
-    // body 안의 상수로 두면 안 된다. Enter 단축키는 처음 그릴 때의 값을 들고 있어서, 고친 이름이 버려진다.
     private var name: String { Self.trimmed(cup.name) }
 
     var body: some View {
@@ -97,7 +90,7 @@ struct CupForm: View {
                     Text("삭제").foregroundStyle(palette.danger).padding(.horizontal, 16).frame(height: 30).contentShape(.capsule)
                 }
                 .buttonStyle(BareButton()).tabStop(radius: 15, go)
-                .padding(.leading, -16) // 글자를 위의 "이름:"과 같은 줄에 맞춘다
+                .padding(.leading, -16)
             }
             Spacer()
             Button("취소") { dismiss() }.buttonStyle(PillButton()).keyboardShortcut(.cancelAction)
@@ -136,8 +129,6 @@ struct CupForm: View {
     }
 }
 
-// 아래 세 칸은 컵 정보 창과 첫 실행의 판이 함께 쓴다.
-
 struct CupNameField: View {
     @Binding var name: String
     @FocusState private var isFocused: Bool
@@ -151,7 +142,7 @@ struct CupNameField: View {
                 .modifier(FieldBox(isFocused: isFocused))
                 .onChange(of: name) { if name.count > CupForm.maxName { name = String(name.prefix(CupForm.maxName)) } }
         }
-        .task { isFocused = true } // 첫 실행의 판에서는 투명하게 나타나서, onAppear 때는 초점을 받지 못한다
+        .task { isFocused = true }
     }
 }
 
@@ -189,7 +180,6 @@ struct CupIcons: View {
     @Binding var icon: String
     let columns: Int
     let gap: CGFloat
-    /// 마우스로 고른 뒤에 할 일
     var picked: () -> Void = {}
     @Environment(\.palette) private var palette
 
@@ -229,7 +219,7 @@ struct GoalForm: View {
         _text = State(initialValue: goal.map(String.init) ?? "")
     }
 
-    private var goal: Int? { GoalFields.goal(text) } // `CupForm.name`처럼 누를 때 읽는다
+    private var goal: Int? { GoalFields.goal(text) }
 
     var body: some View {
         FormFrame(title: "하루 목표") {
@@ -246,16 +236,13 @@ struct GoalForm: View {
     }
 }
 
-/// 목표 칸과 그 아래의 설명. 목표 창과 첫 실행의 판이 함께 쓴다.
 struct GoalFields: View {
     @Binding var text: String
     let detail: LocalizedStringKey
-    /// 첫 실행의 판에서는 칸과 글자가 더 크다.
     var isLarge = false
     @FocusState private var isFocused: Bool
     @Environment(\.palette) private var palette
 
-    /// 저장할 수 있는 목표. 비었거나 범위를 벗어났으면 nil이다.
     static func goal(_ text: String) -> Int? { Int(text).flatMap { Store.goalRange.contains($0) ? $0 : nil } }
 
     var body: some View {

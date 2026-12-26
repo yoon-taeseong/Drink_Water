@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 메뉴 막대의 아이콘과 팝오버
 @MainActor
 final class MenuBar: NSObject, NSPopoverDelegate {
     private let session: Session
@@ -15,15 +14,14 @@ final class MenuBar: NSObject, NSPopoverDelegate {
         self.scale = scale
         super.init()
         popover.delegate = self
-        popover.appearance = NSAppearance(named: .aqua) // 앱 창처럼 다크 모드에서도 바탕이 밝다
-        popover.hasFullSizeContent = true // 화살표까지 몸체 색으로 칠한다
+        popover.appearance = NSAppearance(named: .aqua)
+        popover.hasFullSizeContent = true
         item.button?.target = self
         item.button?.action = #selector(toggle)
         NotificationCenter.default.addObserver(self, selector: #selector(dayChanged), name: .NSCalendarDayChanged, object: nil)
         update()
     }
 
-    /// 기록, 목표, 날짜, 측정 단계가 바뀔 때마다 다시 부른다.
     private func update() {
         withObservationTracking {
             let store = session.store, today = session.today
@@ -32,21 +30,19 @@ final class MenuBar: NSObject, NSPopoverDelegate {
             item.button?.setAccessibilityLabel(
                 store.percent(on: today).map { String(localized: "Drinking Water, 오늘 \(total), 목표의 \($0)%") } ?? String(localized: "Drinking Water, 오늘 \(total)")
             )
-            // 재는 동안에는 바깥을 눌러도 닫히지 않는다.
             popover.behavior = isMeasuring ? .applicationDefined : .transient
         } onChange: { [weak self] in
             Task { @MainActor in self?.update() }
         }
     }
 
-    // 이 알림은 다른 스레드에서 올 수 있다.
     @objc nonisolated private func dayChanged() {
         Task { @MainActor in session.update(today: .now) }
     }
 
     @objc private func toggle() {
-        guard !isMeasuring else { return } // 컵 무게로 눌린 것일 수 있다
-        guard scale.phase == nil else { return NSApp.activate() } // 앱 창에서 재고 있다
+        guard !isMeasuring else { return }
+        guard scale.phase == nil else { return NSApp.activate() }
         if popover.isShown { popover.performClose(nil) } else { open() }
     }
 
@@ -60,13 +56,11 @@ final class MenuBar: NSObject, NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         if isMeasuring { scale.cancel() }
-        popover.contentViewController = nil // 닫힌 동안에는 점 화면을 그리지 않는다
+        popover.contentViewController = nil
     }
 }
 
-/// 메뉴 막대 아이콘. 18×18pt 한 칸에 한 색으로만 그린다. 좌표는 design/menubar/index.html의 `ICON.cup`이다.
 enum MenuBarIcon {
-    /// share는 목표를 채운 만큼이다. 0이면 빈 컵, 1이면 금붕어가 뚫린 꽉 찬 컵이다.
     @MainActor static func image(share: Double) -> NSImage {
         let image = NSImage(data: Data(svg(share).utf8)) ?? NSImage()
         image.isTemplate = true
@@ -79,10 +73,9 @@ enum MenuBarIcon {
     """
 
     private static func svg(_ share: Double) -> String {
-        // 컵의 옆면. 아래로 갈수록 안으로 모인다.
         func left(_ y: Double) -> Double { 3.1 + (y - 2) * 0.115 }
         func right(_ y: Double) -> Double { 18 - left(y) }
-        let top = 4.4, low = 14.05, gap = 1.75 // 물의 위와 아래, 벽과 물 사이
+        let top = 4.4, low = 14.05, gap = 1.75
         let base = "\(left(14)) 14.1Q\(left(15.9)) 15.9 \(left(15.9) + 1.7) 15.9H\(right(15.9) - 1.7)Q\(right(15.9)) 15.9 \(right(14)) 14.1"
         let wall = """
         <path d="M\(left(2)) 2L\(base)L\(right(2)) 2" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>

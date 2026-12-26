@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import DrinkingWater
 
-/// 시험마다 임시 폴더의 빈 저장소를 쓴다. 실제 앱의 저장소는 건드리지 않는다.
 private func emptyDefaults() -> UserDefaults {
     UserDefaults(suiteName: FileManager.default.temporaryDirectory.appending(path: "DrinkingWaterTests-\(UUID())").path)!
 }
@@ -49,7 +48,6 @@ struct StoreTests {
         #expect(first.cup?.name == "유리컵")
         #expect(first.entries == entries)
 
-        // 다시 열어도 늘지 않고, 고친 이름을 되돌리지 않는다.
         var renamed = try #require(first.cup)
         renamed.name = "내 컵"
         first.save(renamed)
@@ -64,7 +62,6 @@ struct StoreTests {
         #expect(glass(name: name).particle == particle)
     }
 
-    /// 마지막 컵까지 지워도 기록은 남고, 다시 열 때 예전 cupWeight에서 되살아나지 않는다.
     @Test func removedCupsStayRemoved() throws {
         let defaults = emptyDefaults()
         defaults.set(300.0, forKey: "cupWeight")
@@ -96,7 +93,7 @@ struct StoreTests {
         store.add(ml: 300)
         store.setGoal(2_000)
         store.skipGoal()
-        #expect(store.step(on: .now) == .done) // 안내를 띄우지 않는다
+        #expect(store.step(on: .now) == .done)
         #expect(defaults.object(forKey: "goalSkipped") == nil)
         #expect(defaults.data(forKey: key) == broken)
         for other in ["cups", "goals", "entries"] where other != key { #expect(defaults.object(forKey: other) == nil) }
@@ -104,7 +101,6 @@ struct StoreTests {
 
     // MARK: 첫 실행
 
-    /// 단계를 저장하지 않으므로, 저장된 값이 같으면 앱을 다시 열어도 같은 단계다.
     @Test func guideFollowsWhatIsSaved() {
         let today = day("2026-12-25"), defaults = emptyDefaults(), store = Store(defaults: defaults)
         func step() -> Store.Step {
@@ -119,7 +115,7 @@ struct StoreTests {
         store.add(ml: 216, at: today)
         #expect(step() == .done)
         #expect(store.step(on: day("2026-12-26")) == .done)
-        store.remove(store.cups[0]) // 컵을 다 지워도 기록이 있으면 다시 안내하지 않는다
+        store.remove(store.cups[0])
         #expect(step() == .done)
     }
 
@@ -159,7 +155,7 @@ struct StoreTests {
         #expect(store.goal(on: day("2026-12-25")) == nil)
         store.setGoal(2_000, from: day("2026-12-20"))
         store.setGoal(1_500, from: day("2026-12-25"))
-        store.setGoal(1_800, from: day("2026-12-25", hour: 23)) // 같은 날 다시 바꾸기
+        store.setGoal(1_800, from: day("2026-12-25", hour: 23))
 
         let reopened = Store(defaults: defaults)
         #expect(reopened.goals.count == 2)
@@ -177,7 +173,6 @@ struct StoreTests {
         #expect(store.goal(on: day("2026-12-25")) == saved)
     }
 
-    /// 화면에 "2,000ml"로 보이면 목표도 채운 것이다.
     @Test func shareUsesTheShownTotal() {
         let store = Store(defaults: emptyDefaults()), today = day("2026-12-25")
         store.setGoal(2_000, from: today)
@@ -196,7 +191,6 @@ struct StoreTests {
         store.add(ml: 300, at: day("2026-12-03"))
         store.add(ml: 300, at: day("2025-11-10"))
         #expect(store.months(until: today) == day("2025-11-01", hour: 0)...day("2026-12-01", hour: 0))
-        // 맥의 시계가 뒤로 가 기록이 미래에 있어도 범위가 뒤집히지 않는다.
         #expect(store.months(until: day("2025-01-15")) == day("2025-01-01", hour: 0)...day("2025-01-01", hour: 0))
     }
 
@@ -220,7 +214,7 @@ struct SessionTests {
         #expect(!session.isToday)
 
         #expect(!session.canSave(214))
-        session.save(214, at: today) // 너무 적으면 저장하지 않고 보던 날에 남는다
+        session.save(214, at: today)
         #expect(store.entries.isEmpty)
         #expect(!session.isToday)
 
