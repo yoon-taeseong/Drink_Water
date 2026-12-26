@@ -35,6 +35,10 @@ struct MeasureText {
         }
     }
 
+    func announce() {
+        AccessibilityNotification.Announcement("\(title). \(detail)").post()
+    }
+
     /// 저장하면 오늘 목표가 어떻게 되는지
     @MainActor
     private static func after(_ water: Double, _ session: Session) -> String {
@@ -44,6 +48,23 @@ struct MeasureText {
         if total >= goal { return "\n오늘 어항은 이미 가득 찼습니다." }
         if next >= goal { return "\n저장하면 오늘 어항이 가득 찹니다." }
         return "\n\(session.isToday ? "" : "오늘 기록에 ")저장하면 목표까지 \(ml(goal - next)) 남습니다."
+    }
+}
+
+extension DotRenderer.Scene {
+    /// 재는 동안의 점 그림
+    @MainActor
+    init(_ phase: Weighing.Phase, _ session: Session) {
+        let cup = session.target == .water ? session.store.cup : nil
+        switch phase {
+        case .finger: self = .finger
+        case .cup: self = .cup(empty: cup?.weight)
+        case .done(let weight):
+            guard let cup else { self = .result(grams(Double(weight)), water: 0); return }
+            let water = max(0, Double(weight) - cup.weight)
+            self = .result(ml(Int(water.rounded())), water: water)
+        case .failed: self = .failed
+        }
     }
 }
 
@@ -93,23 +114,7 @@ struct MeasurePanel: View {
                     }
                 }
                 Spacer()
-                HStack(spacing: 18) {
-                    ForEach(hints, id: \.1) { key, action in
-                        HStack(spacing: 8) {
-                            if let key {
-                                Text(key).font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(palette.text)
-                                    .padding(.horizontal, 8).padding(.vertical, 3)
-                                    .background {
-                                        RoundedRectangle(cornerRadius: 5).fill(palette.white).strokeBorder(.black.opacity(0.1))
-                                            .shadow(color: .black.opacity(0.19), radius: 0, y: 1.5)
-                                    }
-                            }
-                            Text(action).foregroundStyle(palette.secondaryText)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .font(.system(size: 13))
+                KeyHints(phase: phase, session: session)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
@@ -130,6 +135,34 @@ struct MeasurePanel: View {
         .frame(height: 30)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// 지금 누를 수 있는 키. 메뉴 막대에서는 작게 그린다.
+struct KeyHints: View {
+    let phase: Weighing.Phase
+    let session: Session
+    var isSmall = false
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: isSmall ? 12 : 18) {
+            ForEach(hints, id: \.1) { key, action in
+                HStack(spacing: isSmall ? 5 : 8) {
+                    if let key {
+                        Text(key).font(.system(size: isSmall ? 11 : 12, weight: .semibold, design: .monospaced)).foregroundStyle(palette.text)
+                            .padding(.horizontal, isSmall ? 7 : 8).padding(.vertical, isSmall ? 2 : 3)
+                            .background {
+                                RoundedRectangle(cornerRadius: 5).fill(palette.white).strokeBorder(.black.opacity(0.1))
+                                    .shadow(color: .black.opacity(0.19), radius: 0, y: 1.5)
+                            }
+                    }
+                    Text(action).foregroundStyle(palette.secondaryText)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .font(.system(size: isSmall ? 12 : 13))
     }
 
     private var hints: [(String?, String)] {

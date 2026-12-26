@@ -51,6 +51,25 @@ final class ScaleModel {
         phase = nil
     }
 
+    /// 재는 동안의 키와 클릭. 처리했으면 true를 돌려준다. 앱 창과 메뉴 막대가 함께 쓴다.
+    func handle(_ event: NSEvent, save: (Double) -> Void) -> Bool {
+        // 컵 무게로 눌린 클릭을 모두 버린다.
+        guard event.type == .keyDown else { return true }
+        guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
+        if event.isARepeat { return true }
+        switch (event.keyCode, phase) {
+        case (53, _): // Esc
+            cancel()
+        case (49, .done), (49, .failed): // Space
+            start()
+        case (36, .done(let weight)), (76, .done(let weight)): // Return, Enter
+            save(Double(weight))
+        default:
+            break
+        }
+        return true
+    }
+
     private func stop() {
         tasks.forEach { $0.cancel() }
         tasks = []

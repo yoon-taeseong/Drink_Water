@@ -2,7 +2,8 @@ import SwiftUI
 
 /// 누르면 살짝 들어가는 키
 struct KeyButton: ButtonStyle {
-    enum Kind { case primary, secondary, small }
+    /// wide는 메뉴 막대에서 자리를 꽉 채우는 primary
+    enum Kind { case primary, secondary, small, wide }
     var kind = Kind.primary
 
     func makeBody(configuration: Configuration) -> some View { Face(kind: kind, configuration: configuration) }
@@ -14,20 +15,21 @@ struct KeyButton: ButtonStyle {
         @State private var hovering = false
 
         var body: some View {
-            let depth: CGFloat = kind == .small ? 1 : 2, pressed = configuration.isPressed
+            let depth: CGFloat = kind == .small ? 1 : 2, pressed = configuration.isPressed, isPrimary = kind == .primary || kind == .wide
             configuration.label
                 .font(.system(size: 13, weight: kind == .small ? .regular : .semibold))
-                .foregroundStyle(kind == .primary ? palette.buttonText : palette.text)
+                .foregroundStyle(isPrimary ? palette.buttonText : palette.text)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, kind == .small ? 10 : 15)
-                .frame(height: kind == .small ? 26 : 32)
+                .padding(.horizontal, kind == .small ? 10 : kind == .wide ? 6 : 15)
+                .frame(maxWidth: kind == .wide ? .infinity : nil)
+                .frame(height: kind == .small ? 26 : kind == .wide ? 36 : 32)
                 .background {
                     RoundedRectangle(cornerRadius: kind == .small ? 7 : 8)
-                        .fill((kind == .primary ? palette.button : hovering ? palette.white : palette.panel)
-                            .shadow(.inner(color: .white.opacity(kind == .primary ? 0.2 : 1), radius: 0, y: 1)))
-                        .brightness(kind == .primary && hovering ? 0.06 : 0)
-                        .shadow(color: .black.opacity(pressed ? 0 : kind == .primary ? 0.27 : 0.15), radius: 0, y: depth)
+                        .fill((isPrimary ? palette.primary : hovering ? palette.white : palette.panel)
+                            .shadow(.inner(color: .white.opacity(isPrimary ? 0.2 : 1), radius: 0, y: 1)))
+                        .brightness(isPrimary && hovering ? 0.06 : 0)
+                        .shadow(color: .black.opacity(pressed ? 0 : isPrimary ? 0.27 : 0.15), radius: 0, y: depth)
                 }
                 .offset(y: pressed ? depth : 0)
                 .animation(.linear(duration: 0.08), value: pressed)
@@ -99,12 +101,13 @@ struct FocusRing: ViewModifier {
 }
 
 struct Panel: ViewModifier {
+    var isHovered = false
     @Environment(\.palette) private var palette
 
     func body(content: Content) -> some View {
         content.background {
             RoundedRectangle(cornerRadius: 10)
-                .fill(palette.panel.shadow(.inner(color: .white, radius: 0, y: 1)))
+                .fill((isHovered ? palette.white : palette.panel).shadow(.inner(color: .white, radius: 0, y: 1)))
                 .shadow(color: .black.opacity(0.13), radius: 1, y: 1)
         }
     }

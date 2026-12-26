@@ -11,10 +11,16 @@ final class Session {
         case cup(Cup)
     }
 
+    enum Place { case window, menuBar }
+
     let store: Store
     private(set) var today: Date
     private var pastDay: Date?
     var target = Target.water
+    /// 재고 있는 곳. 다른 쪽은 평소 화면을 그대로 보여 주고 키를 받지 않는다.
+    var place = Place.window
+    /// 메뉴 막대에서 컵 등록을 눌렀다. 앱 창이 뜨면 컵 정보를 연다.
+    var wantsCup = false
 
     init(store: Store, today: Date = .now) {
         self.store = store

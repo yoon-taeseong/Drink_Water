@@ -177,4 +177,9 @@ final class Store {
     func share(on day: Date) -> Double {
         goal(on: day).map { Double(total(on: day)) / Double($0) } ?? 0
     }
+
+    /// 목표를 채운 %. 1ml라도 모자라면 100이 되지 않게 내린다. 목표가 없으면 nil.
+    func percent(on day: Date) -> Int? {
+        goal(on: day).map { min(100, total(on: day) * 100 / $0) }
+    }
 }

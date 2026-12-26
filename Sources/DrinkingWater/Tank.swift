@@ -31,6 +31,11 @@ struct Tank {
     /// 물 높이(%). 더 마셔도 목표 선까지만 차고, 0이면 물결까지 바닥 아래로 숨긴다.
     static func level(_ share: Double) -> Double { share > 0 ? min(share, 1) * goal : -10 }
 
+    /// 메뉴 막대의 가로 어항에서 물이 차는 칸. 오른쪽 끝이 목표이고, 목표를 채우기 전에는 끝 세 칸을 비워 1ml만 모자라도 덜 찬 것이 보인다.
+    static func front(level: Double, columns: Double, isFull: Bool) -> Double {
+        isFull ? columns : min(columns - 3, max(1, columns * level / goal))
+    }
+
     func surface(level: Double, full: Double) -> Double {
         rows * (1 - level / 100) - raise * ease(full)
     }
