@@ -27,7 +27,7 @@ You don't have to open the app window. Click the cup icon in the menu bar to see
 ## Install
 
 1. Download the `.dmg` file from [Releases](https://github.com/yoon-taeseong/Drink_Water/releases) and open it.
-2. Drag "Drinking Water" to the "Applications" folder and open it from there.
+2. Drag "Drink Water" to the "Applications" folder and open it from there.
 3. The app isn't notarized by Apple, so macOS blocks it the first time. Go to System Settings > Privacy & Security and click "Open Anyway".
 
 You can also build it yourself. You need Swift 6 or later, which comes with Xcode.
@@ -36,7 +36,7 @@ You can also build it yourself. You need Swift 6 or later, which comes with Xcod
 git clone https://github.com/yoon-taeseong/Drink_Water.git
 cd Drink_Water
 scripts/build-app.sh
-open "dist/Drinking Water.app"
+open "dist/Drink Water.app"
 ```
 
 ## How to use it
@@ -78,7 +78,7 @@ The weight of the cup can press the trackpad and click. While weighing, keep the
 ### Language
 
 - The app follows your Mac's language. It is in Korean on a Mac set to Korean, and in English everywhere else.
-- To change only this app, go to System Settings > General > Language & Region > Applications, add "Drinking Water", and choose a language.
+- To change only this app, go to System Settings > General > Language & Region > Applications, add "Drink Water", and choose a language.
 
 ### Dark Mode
 
@@ -93,13 +93,13 @@ Your cups, records, and goals are stored only on your Mac and are never sent any
 Back up:
 
 ```bash
-defaults export io.github.yoon-taeseong.DrinkingWater ~/Desktop/drinking-water.plist
+defaults export io.github.yoon-taeseong.DrinkingWater ~/Desktop/drink-water.plist
 ```
 
 Restore from a backup (this replaces your current records with the ones in the file):
 
 ```bash
-defaults import io.github.yoon-taeseong.DrinkingWater ~/Desktop/drinking-water.plist
+defaults import io.github.yoon-taeseong.DrinkingWater ~/Desktop/drink-water.plist
 ```
 
 Delete everything (this can't be undone):

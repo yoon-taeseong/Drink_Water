@@ -27,7 +27,7 @@
 ## 설치와 실행
 
 1. [Releases](https://github.com/yoon-taeseong/Drink_Water/releases)에서 `.dmg` 파일을 받아 엽니다.
-2. "Drinking Water"를 "Applications" 폴더로 끌어다 놓고, 거기서 실행합니다.
+2. "Drink Water"를 "Applications" 폴더로 끌어다 놓고, 거기서 실행합니다.
 3. Apple의 확인을 받지 않은 앱이라 처음에는 macOS가 막습니다. 시스템 설정 > 개인정보 보호 및 보안에서 "그래도 열기"를 누릅니다.
 
 직접 빌드할 수도 있습니다. Swift 6 이상(Xcode에 포함)이 필요합니다.
@@ -36,7 +36,7 @@
 git clone https://github.com/yoon-taeseong/Drink_Water.git
 cd Drink_Water
 scripts/build-app.sh
-open "dist/Drinking Water.app"
+open "dist/Drink Water.app"
 ```
 
 ## 사용법
@@ -78,7 +78,7 @@ open "dist/Drinking Water.app"
 ### 언어
 
 - 맥의 언어를 따릅니다. 한국어 맥에서는 한국어로, 그 밖의 언어에서는 영어로 나옵니다.
-- 이 앱만 바꾸려면 시스템 설정 > 일반 > 언어 및 지역 > 응용 프로그램에서 "Drinking Water"를 추가하고 언어를 고르세요.
+- 이 앱만 바꾸려면 시스템 설정 > 일반 > 언어 및 지역 > 응용 프로그램에서 "Drink Water"를 추가하고 언어를 고르세요.
 
 ### 다크 모드
 
@@ -93,13 +93,13 @@ open "dist/Drinking Water.app"
 백업하기:
 
 ```bash
-defaults export io.github.yoon-taeseong.DrinkingWater ~/Desktop/drinking-water.plist
+defaults export io.github.yoon-taeseong.DrinkingWater ~/Desktop/drink-water.plist
 ```
 
 백업한 파일로 되돌리기 (지금 기록은 파일의 내용으로 바뀝니다):
 
 ```bash
-defaults import io.github.yoon-taeseong.DrinkingWater ~/Desktop/drinking-water.plist
+defaults import io.github.yoon-taeseong.DrinkingWater ~/Desktop/drink-water.plist
 ```
 
 모두 지우기 (되돌릴 수 없습니다):
