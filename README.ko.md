@@ -20,7 +20,7 @@
 
 ## 필요한 것
 
-- Force Touch 트랙패드가 있는 Apple 칩 맥북 (MacBook Air M4 13인치에서만 확인했습니다)
+- Force Touch 트랙패드가 있는 Apple 칩 맥북
 - macOS 14 이상
 - 유리컵처럼 금속이 아니고 30g보다 무거운 컵
 
