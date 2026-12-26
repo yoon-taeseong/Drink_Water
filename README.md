@@ -1,4 +1,4 @@
-# Drinking Water
+# Drink Water
 
 맥북 트랙패드로 물컵의 무게를 재서 하루에 마신 물의 양을 기록하는 macOS 앱입니다.
 
