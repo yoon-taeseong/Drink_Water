@@ -50,6 +50,13 @@ struct ContentView: View {
     private var palette: Palette { isDark ? .mono : .color }
     /// 이 창에서 재고 있을 때만 있다. 메뉴 막대에서 재는 동안에는 nil이다.
     private var phase: Weighing.Phase? { session.place == .window ? scale.phase : nil }
+    /// 손가락이나 컵을 기다리는 중. 다른 앱이 앞에 있어도 측정은 이어지므로 점 화면도 멈추지 않는다.
+    private var isWeighing: Bool {
+        switch phase {
+        case .finger, .cup: true
+        case .done, .failed, nil: false
+        }
+    }
     private var step: Store.Step { session.step }
 
     var body: some View {
@@ -67,7 +74,7 @@ struct ContentView: View {
 
             DotScreen(
                 renderer: dots, scene: scene, weight: { Double(scale.liveWeight) },
-                isPaused: activeState == .inactive || popup != nil, window: { window }
+                isPaused: popup != nil || activeState == .inactive && !isWeighing, window: { window }
             )
             .accessibilityLabel(screenLabel)
             .accessibilityHidden(phase != nil || (step == .cup ? isNaming : store.isNew))
@@ -292,7 +299,10 @@ struct ContentView: View {
     /// 키와 클릭을 처리하고, 처리했으면 true를 돌려준다.
     private func handle(_ event: NSEvent) -> Bool {
         guard scale.phase != nil else { return handleHome(event) }
-        return phase != nil && scale.handle(event, save: save)
+        guard phase != nil else { return false }
+        // 재는 동안의 클릭은 모두 버려져서, 다른 앱에 갔다가 돌아와도 이 창이 키 창이 되지 않을 수 있다. 그대로 두면 저장한 뒤에도 점 화면이 멈춘다.
+        window?.makeKey()
+        return scale.handle(event, save: save)
     }
 
     /// Space는 고른 컵으로, 숫자 키는 그 번호의 컵으로 잰다. 팝업이 열려 있거나 Tab으로 버튼에 가 있으면 넘긴다.
