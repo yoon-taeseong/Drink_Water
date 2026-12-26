@@ -36,8 +36,8 @@
 "어항에 물이 %lld%% 찼습니다" = "The tank is %lld%% full";
 
 /* 메뉴 막대 */
-"Drinking Water, 오늘 %@" = "Drinking Water, %@ today";
-"Drinking Water, 오늘 %@, 목표의 %lld%%" = "Drinking Water, %1$@ today, %2$lld%% of the goal";
+"Drink Water, 오늘 %@" = "Drink Water, %@ today";
+"Drink Water, 오늘 %@, 목표의 %lld%%" = "Drink Water, %1$@ today, %2$lld%% of the goal";
 "오늘 기록" = "Today";
 "%lld번" = "Entries: %lld";
 "앱에서 컵 등록 (Space)" = "Add cup in the app (Space)";

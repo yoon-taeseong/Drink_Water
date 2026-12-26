@@ -5,7 +5,7 @@ struct DrinkingWaterApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Drinking Water", id: "dots") {
+        Window("Drink Water", id: "dots") {
             ContentView(session: delegate.session, scale: delegate.scale)
         }
         .windowStyle(.hiddenTitleBar)

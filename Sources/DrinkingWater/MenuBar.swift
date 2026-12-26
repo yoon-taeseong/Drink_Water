@@ -28,7 +28,7 @@ final class MenuBar: NSObject, NSPopoverDelegate {
             item.button?.image = MenuBarIcon.image(share: store.share(on: today))
             let total = ml(store.total(on: today))
             item.button?.setAccessibilityLabel(
-                store.percent(on: today).map { String(localized: "Drinking Water, 오늘 \(total), 목표의 \($0)%") } ?? String(localized: "Drinking Water, 오늘 \(total)")
+                store.percent(on: today).map { String(localized: "Drink Water, 오늘 \(total), 목표의 \($0)%") } ?? String(localized: "Drink Water, 오늘 \(total)")
             )
             popover.behavior = isMeasuring ? .applicationDefined : .transient
         } onChange: { [weak self] in

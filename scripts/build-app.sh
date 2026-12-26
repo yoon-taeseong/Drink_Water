@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 swift build -c release
 bin=$(swift build -c release --show-bin-path)
-app="dist/Drinking Water.app"
+app="dist/Drink Water.app"
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resources"
@@ -23,12 +23,12 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIdentifier</key><string>io.github.yoon-taeseong.DrinkingWater</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>ko</string></array>
-    <key>CFBundleName</key><string>Drinking Water</string>
+    <key>CFBundleName</key><string>Drink Water</string>
     <key>CFBundleExecutable</key><string>DrinkingWater</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.2.1</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.2.2</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
