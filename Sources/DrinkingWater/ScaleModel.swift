@@ -16,11 +16,17 @@ final class ScaleModel {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     private let manager = OMSManager.shared
 
+    /// 장치 목록은 앱을 켤 때 한 번만 만들어진다. 켜 둔 채로는 결과가 바뀌지 않는다.
+    private var trackpad: OMSDeviceInfo? {
+        manager.availableDevices.first { $0.isBuiltIn && !$0.deviceName.contains("Touch Bar") }
+    }
+
+    /// 재지 않고 트랙패드가 있는지만 본다.
+    func checkTrackpad() { trackpadMissing = trackpad == nil }
+
     func start() {
         stop()
-        guard let trackpad = manager.availableDevices.first(where: {
-            $0.isBuiltIn && !$0.deviceName.contains("Touch Bar")
-        }), manager.selectDevice(trackpad) else {
+        guard let trackpad, manager.selectDevice(trackpad) else {
             trackpadMissing = true
             return
         }

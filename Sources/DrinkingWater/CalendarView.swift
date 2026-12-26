@@ -20,6 +20,7 @@ struct MiniCalendar: View {
     let session: Session
     let open: () -> Void
     @Environment(\.palette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
 
     var body: some View {
@@ -47,7 +48,7 @@ struct MiniCalendar: View {
             }
             .foregroundStyle(palette.text)
             .padding(EdgeInsets(top: 12, leading: 10, bottom: 8, trailing: 10))
-            .modifier(Panel(isHovered: hovering))
+            .modifier(Panel(isHovered: hovering && isEnabled))
             .contentShape(.rect(cornerRadius: 10))
         }
         .buttonStyle(BareButton())
@@ -56,7 +57,7 @@ struct MiniCalendar: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("\(title) 달력 크게 보기")
-        .accessibilityAction { open() }
+        .accessibilityAction { if isEnabled { open() } }
     }
 
     @ViewBuilder

@@ -25,14 +25,23 @@ struct CupIcon: Identifiable {
 
     static func find(_ id: String) -> CupIcon { all.first { $0.id == id } ?? all[0] }
 
-    private var svg: String {
+    /// margin은 24칸 바깥으로 더 보여 줄 칸 수
+    private func svg(stroke: Double, fill: String, margin: Double) -> String {
         """
-        <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#000" \
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="\(path)"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="\(-margin) \(-margin) \(24 + margin * 2) \(24 + margin * 2)" fill="\(fill)" stroke="#000" \
+        stroke-width="\(stroke)" stroke-linecap="round" stroke-linejoin="round"><path d="\(path)"/></svg>
         """
     }
 
-    @MainActor private static let images = Dictionary(uniqueKeysWithValues: all.map { ($0.id, NSImage(data: Data($0.svg.utf8)) ?? NSImage()) })
-    @MainActor var nsImage: NSImage { Self.images[id]! }
+    @MainActor private static func images(stroke: Double, fill: String, margin: Double) -> [String: NSImage] {
+        Dictionary(uniqueKeysWithValues: all.map { ($0.id, NSImage(data: Data($0.svg(stroke: stroke, fill: fill, margin: margin).utf8)) ?? NSImage()) })
+    }
+
+    static let shapeMargin = 4.0
+    @MainActor private static let lines = images(stroke: 2, fill: "none", margin: 0)
+    @MainActor private static let shapes = images(stroke: 7, fill: "#000", margin: shapeMargin)
+    @MainActor var nsImage: NSImage { Self.lines[id]! }
+    /// 안까지 채우고 둘레를 넓힌 모양. 점 그림에서 아이콘 뒤를 비울 때 쓴다. 사방으로 `shapeMargin`칸씩 더 크다.
+    @MainActor var shape: NSImage { Self.shapes[id]! }
     @MainActor var image: Image { Image(nsImage: nsImage).renderingMode(.template).resizable() }
 }

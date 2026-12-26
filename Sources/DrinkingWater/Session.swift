@@ -29,6 +29,8 @@ final class Session {
 
     var day: Date { pastDay ?? today }
     var isToday: Bool { pastDay == nil }
+    /// 첫 실행 안내의 단계
+    var step: Store.Step { store.step(on: today) }
 
     func show(_ day: Date) {
         pastDay = Days.key(day) == Days.key(today) ? nil : day

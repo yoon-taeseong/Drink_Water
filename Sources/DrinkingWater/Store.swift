@@ -67,6 +67,8 @@ final class Store {
     private(set) var cups: [Cup]
     private(set) var goals: [Goal]
     private var selectedID: String?
+    /// 첫 실행 안내에서 하루 목표를 건너뛰었다.
+    private(set) var skippedGoal: Bool
     /// 저장된 값을 읽지 못했다. 덮어써서 잃지 않도록 이때는 아무것도 저장하지 않는다.
     let unreadable: Bool
 
@@ -84,6 +86,7 @@ final class Store {
         let savedCups: [Cup]? = load("cups")
         cups = savedCups ?? []
         selectedID = defaults.string(forKey: "selectedCup")
+        skippedGoal = defaults.bool(forKey: "goalSkipped")
         unreadable = failed
 
         // 첫 버전은 컵 무게 하나만 저장했다. 첫 컵으로 옮기고, 예전 값은 그대로 둔다.
@@ -126,6 +129,23 @@ final class Store {
 
     /// 컵도 기록도 없는 첫 실행. 컵을 모두 지웠어도 기록이 있으면 아니다.
     var isNew: Bool { cups.isEmpty && entries.isEmpty }
+
+    // MARK: 첫 실행 안내
+
+    enum Step { case cup, goal, water, done }
+
+    /// 지금 안내할 것. 따로 저장하지 않고 저장된 값으로 계산해서, 도중에 앱을 꺼도 하던 곳에서 이어진다.
+    func step(on today: Date) -> Step {
+        guard !unreadable, entries.isEmpty else { return .done }
+        if cups.isEmpty { return .cup }
+        return goal(on: today) == nil && !skippedGoal ? .goal : .water
+    }
+
+    func skipGoal() {
+        guard !unreadable else { return }
+        skippedGoal = true
+        defaults.set(true, forKey: "goalSkipped")
+    }
 
     // MARK: 기록
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 키보드로 옮겨 다니는 자리
-enum Spot: Hashable { case today, goal, water, cups, add, register, calendar, app, quit }
+enum Spot: Hashable { case today, goal, water, cups, add, register, calendar, app, quit, back, submit, tip }
 
 struct HomeBar: View {
     let session: Session
@@ -25,13 +25,13 @@ struct HomeBar: View {
                     .padding(.leading, 4)
             }
             Spacer()
-            if !session.store.isNew, session.isToday {
+            if !session.store.isNew, session.isToday, session.step != .goal {
                 Button("목표 정하기", action: setGoal)
                     .buttonStyle(KeyButton(kind: .secondary))
                     .tabStop(setGoal)
                     .focused(focus, equals: .goal)
             }
-            if !session.store.cups.isEmpty {
+            if !session.store.cups.isEmpty, session.step != .goal {
                 Button("물 떠왔어요 (Space)", action: weigh)
                     .buttonStyle(KeyButton())
                     .tabStop(weigh)
@@ -53,6 +53,11 @@ struct HomeDeck: View {
     let showsRing: Bool
     /// 방금 저장해서 위에서 내려올 기록의 시각
     let newEntry: Date?
+    /// 첫 실행의 목표 단계에서 막 넘어와서 아래에서 올라온다.
+    let rises: Bool
+    /// 메뉴 막대에서도 잴 수 있다는 안내
+    let showsTip: Bool
+    let closeTip: () -> Void
     let addCup: () -> Void
     let editCup: (Cup) -> Void
     let removeCup: (Cup) -> Void
@@ -69,20 +74,65 @@ struct HomeDeck: View {
                 }
             }
             .frame(height: 44)
+            .modifier(rise(0))
             HStack(spacing: 12) {
                 CupKeys(store: session.store, focus: focus, showsRing: showsRing, add: addCup, edit: editCup, remove: removeCup).frame(width: 216)
+                    .modifier(rise(0.06))
                 Group {
-                    if !entries.isEmpty { EntryList(entries: entries, newEntry: newEntry) } else if session.store.cups.isEmpty { firstRun } else { empty }
+                    if !entries.isEmpty {
+                        VStack(spacing: 0) {
+                            EntryList(entries: entries, newEntry: newEntry)
+                            if showsTip { tip }
+                        }
+                    } else if session.store.cups.isEmpty { firstRun } else { empty }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .modifier(Panel())
+                .modifier(rise(0.18))
                 MiniCalendar(session: session, open: openCalendar)
                     .focused(focus, equals: .calendar)
+                    .disabled(session.step == .water) // 아직 볼 기록이 없다
                     .frame(width: 196)
+                    .modifier(rise(0.36))
             }
             .frame(height: 196)
         }
     }
+
+    private func rise(_ delay: Double) -> Arrive {
+        Arrive(isOn: rises, y: 26, animation: .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.46).delay(delay))
+    }
+
+    private var tip: some View {
+        HStack(spacing: 0) {
+            Image(nsImage: MenuBarIcon.image(share: 0.45)).resizable().frame(width: 22, height: 22).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Self.tipTitle).fontWeight(.bold)
+                Text(Self.tipDetail).foregroundStyle(palette.secondaryText)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            Button(action: closeTip) {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(width: 24, height: 24).contentShape(.rect(cornerRadius: 7))
+            }
+            .buttonStyle(BareButton())
+            .tabStop(radius: 7, closeTip)
+            .focused(focus, equals: .tip)
+            .accessibilityLabel("안내 닫기")
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(palette.text)
+        .padding(EdgeInsets(top: 9, leading: 10, bottom: 9, trailing: 8))
+        .background(palette.gray, in: .rect(cornerRadius: 9))
+        .padding(EdgeInsets(top: 0, leading: 10, bottom: 6, trailing: 10))
+        .modifier(Arrive(isOn: true, y: -8, animation: .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.35)))
+        .onAppear { AccessibilityNotification.Announcement("\(Self.tipTitle) \(Self.tipDetail)").post() }
+    }
+
+    private static let tipTitle = "메뉴 막대에서도 잴 수 있습니다."
+    private static let tipDetail = "창을 닫아도 앱은 켜져 있습니다."
 
     private func summary(isEmpty: Bool) -> some View {
         let day = session.day, total = session.store.total(on: day), isToday = session.isToday
@@ -118,11 +168,17 @@ struct HomeDeck: View {
     }
 
     private var empty: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(session.isToday ? "오늘 기록이 없습니다." : "이날은 기록이 없습니다.")
-                .font(.system(size: 14, weight: .bold)).foregroundStyle(palette.text)
+        let isFirst = session.step == .water
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                if isFirst { StepNumber(number: 3, isOn: true) }
+                Text(isFirst ? "이제 첫 물을 재 보세요." : session.isToday ? "오늘 기록이 없습니다." : "이날은 기록이 없습니다.")
+                    .font(.system(size: 14, weight: .bold)).foregroundStyle(palette.text)
+            }
             if session.isToday {
-                Text("물을 새로 떠오면 Space를 누르고 컵을 재세요.").foregroundStyle(palette.secondaryText)
+                Text(isFirst ? "컵에 물을 떠와서 바닥을 닦고, Space를 누르세요." : "물을 새로 떠오면 Space를 누르고 컵을 재세요.")
+                    .foregroundStyle(palette.secondaryText)
+                    .padding(.leading, isFirst ? 32 : 0)
             }
         }
         .font(.system(size: 13))
@@ -213,11 +269,8 @@ private struct EntryRow: View {
     let isNew: Bool
     let height: CGFloat
     @Environment(\.palette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var arrived = false
 
     var body: some View {
-        let isWaiting = isNew && !arrived && !reduceMotion
         HStack {
             Text(ml(Int(entry.ml.rounded()))).fontWeight(.semibold)
             Spacer()
@@ -229,9 +282,7 @@ private struct EntryRow: View {
         .padding(.horizontal, 6)
         .frame(height: height)
         .overlay(alignment: .top) { Rectangle().fill(palette.line).frame(height: 1) }
-        .offset(y: isWaiting ? -14 : 0)
-        .opacity(isWaiting ? 0 : 1)
-        .onAppear { withAnimation(.easeOut(duration: 0.42).delay(0.12)) { arrived = true } }
+        .modifier(Arrive(isOn: isNew, y: -14, animation: .easeOut(duration: 0.42).delay(0.12)))
         .accessibilityElement(children: .combine)
     }
 }

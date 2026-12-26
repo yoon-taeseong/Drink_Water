@@ -23,6 +23,16 @@ struct ContentView: View {
     /// 정말 지울지 묻고 있는 컵
     @State private var removing: Cup?
     @State private var newEntry: Date?
+    // 첫 실행
+    /// 판 안에서 적고 있는 컵. 재다가 취소해도 남는다.
+    @State private var draft = CupForm.newCup([])
+    @State private var isNaming = false
+    /// 판 안에서 쓰고 있는 목표
+    @State private var goalText = ""
+    /// 이 창에서 방금 다음 단계로 넘어왔다. 앱을 열었거나 재다가 취소했을 때와 달리 새 화면이 움직이며 들어온다.
+    @State private var hasMoved = false
+    @State private var showsTip = false
+    @State private var tipTimer: Task<Void, Never>?
     @State private var isDark = false
     @State private var window: NSWindow?
     /// 맥이 최소 높이에 따로 더하는 창 위쪽 줄의 높이. 창이 뜨면 다시 재고, 처음 값은 저장된 창 크기를 되살릴 때 쓰인다.
@@ -40,6 +50,7 @@ struct ContentView: View {
     private var palette: Palette { isDark ? .mono : .color }
     /// 이 창에서 재고 있을 때만 있다. 메뉴 막대에서 재는 동안에는 nil이다.
     private var phase: Weighing.Phase? { session.place == .window ? scale.phase : nil }
+    private var step: Store.Step { session.step }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,15 +70,22 @@ struct ContentView: View {
                 isPaused: activeState == .inactive || popup != nil, window: { window }
             )
             .accessibilityLabel(screenLabel)
-            .accessibilityHidden(phase != nil || store.isNew)
+            .accessibilityHidden(phase != nil || (step == .cup ? isNaming : store.isNew))
             .padding(.horizontal, Style.margin)
 
             Group {
                 if let phase {
                     MeasurePanel(phase: phase, session: session) { Double(scale.liveWeight) }.padding(.top, 12)
+                } else if step == .cup || step == .goal {
+                    GuidePanel(
+                        session: session, trackpadMissing: scale.trackpadMissing, focus: $focus, slides: hasMoved,
+                        cup: $draft, isNaming: $isNaming, goal: $goalText, weigh: weighDraft, setGoal: setFirstGoal, skipGoal: skipGoal
+                    )
+                    .padding(.top, 12)
                 } else {
                     HomeDeck(
                         session: session, focus: $focus, showsRing: usesTab, newEntry: newEntry,
+                        rises: hasMoved, showsTip: showsTip, closeTip: closeTip,
                         addCup: { open(.cup(nil)) }, editCup: { open(.cup($0)) }, removeCup: askToRemove, openCalendar: { open(.calendar) }
                     )
                     .padding(.top, 8)
@@ -106,10 +124,16 @@ struct ContentView: View {
             setWindowButtons(hidden: phase != nil)
             if let phase { MeasureText(phase, session).announce() }
         }
+        .onChange(of: scale.phase) { _, phase in
+            if phase != nil { closeTip() } // 메뉴 막대에서 재기 시작해도 닫는다
+        }
+        .onChange(of: step, initial: true) { _, step in
+            if step == .cup { scale.checkTrackpad() }
+        }
         .onChange(of: session.wantsCup, initial: true) { _, wantsCup in
             guard wantsCup else { return }
             session.wantsCup = false
-            open(.cup(nil))
+            addCup()
         }
         .onChange(of: window) { titleHeight = window.map { $0.frame.height - $0.contentLayoutRect.height } ?? titleHeight }
         .onAppear {
@@ -134,12 +158,22 @@ struct ContentView: View {
 
     private var scene: DotRenderer.Scene {
         if let phase { return .init(phase, session) }
+        if step == .cup {
+            var cup = draft
+            cup.name = CupForm.trimmed(cup.name)
+            return isNaming ? .mine(cup) : .demo(still: reduceMotion || scale.trackpadMissing)
+        }
         guard !store.isNew else { return .blank }
-        return .tank(day: Days.key(session.day), total: store.total(on: session.day), goal: store.goal(on: session.day))
+        // 목표 단계에서는 쓰고 있는 목표를 미리 보여 준다.
+        let goal = step == .goal ? GoalFields.goal(goalText) : store.goal(on: session.day)
+        return .tank(day: Days.key(session.day), total: store.total(on: session.day), goal: goal)
     }
 
     private var screenLabel: String {
-        store.percent(on: session.day).map { "어항에 물이 \($0)% 찼습니다" } ?? "빈 어항"
+        if step == .cup {
+            return "재는 방법 예시. 트랙패드에 손가락 하나를 대고, 그대로 둔 채 컵을 올리면 컵 무게를 빼고 물만 셉니다. 목표를 정하면 마신 만큼 어항에 물이 찹니다."
+        }
+        return store.percent(on: session.day).map { "어항에 물이 \($0)% 찼습니다" } ?? "빈 어항"
     }
 
     // MARK: 팝업
@@ -177,9 +211,44 @@ struct ContentView: View {
 
     // MARK: 동작
 
+    /// 첫 실행의 1단계에서는 창을 띄우지 않고 판 안에서 컵 정보를 받는다.
+    private func addCup() {
+        guard step == .cup else { return open(.cup(nil)) }
+        scale.checkTrackpad() // 창이 뜨자마자 불리면 아직 확인하기 전이다
+        if !scale.trackpadMissing { isNaming = true }
+    }
+
+    private func weighDraft() {
+        draft.name = CupForm.trimmed(draft.name)
+        start(.cup(draft))
+    }
+
+    private func setFirstGoal() {
+        guard let goal = GoalFields.goal(goalText) else { return }
+        pour { store.setGoal(goal) }
+        leaveGoal()
+    }
+
+    private func skipGoal() {
+        store.skipGoal()
+        leaveGoal()
+    }
+
+    private func leaveGoal() {
+        usesTab = false // 판의 버튼이 사라졌으니 다음 Space는 측정을 시작한다
+        hasMoved = true
+    }
+
+    private func closeTip() {
+        tipTimer?.cancel()
+        showsTip = false
+    }
+
     private func start(_ target: Session.Target) {
         guard scale.phase == nil else { return } // 메뉴 막대에서 재고 있다
         guard !store.unreadable else { return notice = Self.unreadable }
+        isNaming = false
+        hasMoved = false
         session.target = target
         session.place = .window
         usesTab = false
@@ -190,19 +259,27 @@ struct ContentView: View {
     private func save(_ weight: Double) {
         guard session.canSave(weight) else { return }
         if session.target == .water {
+            let isFirst = store.entries.isEmpty
             pour { session.save(weight) }
             newEntry = store.entries.last?.date
+            if isFirst {
+                tipTimer = Task {
+                    if !reduceMotion { try? await Task.sleep(for: .seconds(2.4)) } // 물이 다 찬 뒤
+                    if !Task.isCancelled { showsTip = true }
+                }
+            }
         } else {
             session.save(weight)
+            hasMoved = step == .goal
         }
         scale.cancel()
     }
 
-    /// 오늘 기록이나 목표를 바꾸고, 물이 바뀐 만큼 차오르게 한다.
+    /// 오늘 기록이나 목표를 바꾸고, 물이 바뀐 만큼 차오르게 한다. 아직 마신 물이 없으면 비를 내리지 않는다.
     private func pour(_ change: () -> Void) {
         let now = Date.now, share = store.share(on: now), total = store.total(on: now)
         change()
-        guard !reduceMotion else { return }
+        guard !reduceMotion, store.total(on: now) > 0 else { return }
         dots.startPour(on: Days.key(now), from: share, was: total, to: store.share(on: now))
     }
 
@@ -224,10 +301,20 @@ struct ContentView: View {
         if event.type != .keyDown { usesTab = false } else if event.keyCode == 48 { usesTab = true } // Tab
         guard event.type == .keyDown, window?.attachedSheet == nil, popup == nil, notice == nil, removing == nil else { return false }
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
+        // 첫 실행의 판에서 입력하는 동안에는 키를 넘긴다.
+        if step == .goal { return event.keyCode == 53 } // Esc로는 넘어가지 않는다. 건너뛰려면 버튼을 누른다.
+        if step == .cup, isNaming {
+            if event.keyCode == 53 { isNaming = false }
+            return event.keyCode == 53
+        }
+        if showsTip, event.keyCode == 53 {
+            showsTip = false
+            return true
+        }
         let isOnButton = usesTab && focus != nil && focus != .cups
         let number = event.characters.flatMap(Int.init) ?? 0
         if event.keyCode == 49, !isOnButton { // Space
-            if !event.isARepeat { if store.cups.isEmpty { open(.cup(nil)) } else { start(.water) } }
+            if !event.isARepeat { if store.cups.isEmpty { addCup() } else { start(.water) } }
         } else if store.cups.indices.contains(number - 1), number <= 9 {
             if !event.isARepeat {
                 store.select(store.cups[number - 1])
