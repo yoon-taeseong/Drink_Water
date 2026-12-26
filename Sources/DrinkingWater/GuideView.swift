@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// 첫 실행의 1, 2단계에서 아래에 나오는 판. 지금 할 일 하나만 보여 준다. 자리와 크기는 `MeasurePanel`과 같다.
 struct GuidePanel: View {
     let session: Session
     let trackpadMissing: Bool
     let focus: FocusState<Spot?>.Binding
-    /// 컵을 막 저장해서 목표 칸이 옆에서 들어온다. 앱을 다시 열었을 때는 바로 보인다.
     let slides: Bool
     @Binding var cup: Cup
     @Binding var isNaming: Bool
@@ -25,7 +23,7 @@ struct GuidePanel: View {
                     mark(3, String(localized: "첫 물 재기"), isOn: false, isDone: false)
                     Spacer(minLength: 0)
                 }
-                .frame(width: min(200, geometry.size.width - 548), alignment: .leading) // 창이 좁으면 오른쪽 칸을 먼저 남긴다
+                .frame(width: min(200, geometry.size.width - 548), alignment: .leading)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("처음 할 일")
                 Rectangle().fill(palette.line).frame(width: 1)
@@ -112,7 +110,6 @@ struct GuidePanel: View {
             .modifier(slide(0, isOn: slides))
     }
 
-    /// Enter는 오른쪽 버튼이다. 왼쪽 버튼에 Tab으로 가 있을 때만 그 버튼을 누른다.
     private func buttons(_ back: LocalizedStringKey, _ goBack: @escaping () -> Void, _ next: LocalizedStringKey, _ goNext: @escaping () -> Void, isReady: Bool) -> some View {
         HStack(spacing: 8) {
             Spacer()
@@ -134,7 +131,6 @@ struct GuidePanel: View {
     }
 }
 
-/// 단계의 번호. 재는 동안의 둥근 불빛과 헷갈리지 않게 네모로 그린다.
 struct StepNumber: View {
     let number: Int
     let isOn: Bool

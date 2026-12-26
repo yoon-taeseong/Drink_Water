@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 키보드로 옮겨 다니는 자리
 enum Spot: Hashable { case today, goal, water, cups, add, register, calendar, app, quit, back, submit, tip }
 
 struct HomeBar: View {
@@ -50,13 +49,9 @@ struct HomeBar: View {
 struct HomeDeck: View {
     let session: Session
     let focus: FocusState<Spot?>.Binding
-    /// Tab으로 옮겨 다닐 때만 고른 컵에 테두리를 보여 준다.
     let showsRing: Bool
-    /// 방금 저장해서 위에서 내려올 기록의 시각
     let newEntry: Date?
-    /// 첫 실행의 목표 단계에서 막 넘어와서 아래에서 올라온다.
     let rises: Bool
-    /// 메뉴 막대에서도 잴 수 있다는 안내
     let showsTip: Bool
     let closeTip: () -> Void
     let addCup: () -> Void
@@ -92,7 +87,7 @@ struct HomeDeck: View {
                 .modifier(rise(0.18))
                 MiniCalendar(session: session, open: openCalendar)
                     .focused(focus, equals: .calendar)
-                    .disabled(session.step == .water) // 아직 볼 기록이 없다
+                    .disabled(session.step == .water)
                     .frame(width: 196)
                     .modifier(rise(0.36))
             }
@@ -188,7 +183,6 @@ struct HomeDeck: View {
     }
 }
 
-/// 하루 띠: 언제 마셨는지. 점 하나가 약 80ml이고 다섯 개까지 쌓인다. 같은 칸의 기록은 더한다.
 private struct DayStrip: View {
     let entries: [Store.Entry]
     @Environment(\.palette) private var palette
@@ -241,7 +235,6 @@ private func clock(_ date: Date) -> String {
 struct EntryList: View {
     let entries: [Store.Entry]
     let newEntry: Date?
-    /// 메뉴 막대에서는 세 줄만 보이므로 제목에 몇 번인지 적는다.
     var isSmall = false
     @Environment(\.palette) private var palette
 
@@ -290,7 +283,6 @@ private struct EntryRow: View {
     }
 }
 
-/// 컵 키. 목록 전체가 Tab 한 자리이고, 화살표로 고르고 Enter로 정보를 연다.
 private struct CupKeys: View {
     let store: Store
     let focus: FocusState<Spot?>.Binding
@@ -328,7 +320,7 @@ private struct CupKeys: View {
                 .padding(4)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(-4) // 테두리와 그림자가 잘리지 않을 만큼 넓힌다
+            .padding(-4)
             .scrollIndicators(.never)
             .onAppear { scroll.scrollTo(store.cup?.id) }
         }

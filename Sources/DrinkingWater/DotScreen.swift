@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// 창 위쪽의 점 화면. 초당 30번 그리고, paused면 멈춘다.
 struct DotScreen: View {
     let renderer: DotRenderer
     let scene: DotRenderer.Scene
-    /// 재는 동안의 무게. 터치마다 바뀌므로 그릴 때만 읽는다.
     let weight: () -> Double
     let isPaused: Bool
     let window: () -> NSWindow?
@@ -16,7 +14,6 @@ struct DotScreen: View {
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size, isStill = reduceMotion || scene == .demo(still: true)
-            // "동작 줄이기"에서는 한 장면만 그리되, 재는 동안의 무게는 천천히 바꿔 준다.
             TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30, paused: isPaused || isStill && !isWeighing)) { timeline in
                 if let image = renderer.frame(
                     scene, weight: weight(), size: size, scale: scale, space: window()?.screen?.colorSpace?.cgColorSpace,
@@ -52,7 +49,6 @@ struct DotScreen: View {
         .accessibilityAddTraits(.isImage)
     }
 
-    /// 시연의 숫자를 실제 기록으로 읽지 않게 늘 "예시"를 붙인다.
     private func example(_ text: String) -> some View {
         HStack(spacing: 7) {
             Text("예시").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.screen)

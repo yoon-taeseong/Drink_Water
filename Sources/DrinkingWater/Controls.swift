@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// 누르면 살짝 들어가는 키
 struct KeyButton: ButtonStyle {
-    /// wide는 메뉴 막대에서 자리를 꽉 채우는 primary
     enum Kind { case primary, secondary, small, wide }
     var kind = Kind.primary
 
@@ -17,7 +15,7 @@ struct KeyButton: ButtonStyle {
 
         var body: some View {
             let depth: CGFloat = kind == .small ? 1 : 2, pressed = configuration.isPressed, isPrimary = kind == .primary || kind == .wide
-            let isOff = !isEnabled && kind != .wide // 팝오버는 끈 버튼을 스스로 흐리게 한다
+            let isOff = !isEnabled && kind != .wide
             configuration.label
                 .font(.system(size: 13, weight: kind == .small ? .regular : .semibold))
                 .foregroundStyle(isOff ? palette.secondaryText : isPrimary ? palette.buttonText : palette.text)
@@ -41,7 +39,6 @@ struct KeyButton: ButtonStyle {
     }
 }
 
-/// 팝업의 둥근 버튼
 struct PillButton: ButtonStyle {
     var isPrimary = false
     @Environment(\.palette) private var palette
@@ -59,7 +56,6 @@ struct PillButton: ButtonStyle {
     }
 }
 
-/// 모양은 그대로 두고 누를 때만 어두워진다. `.plain`과 달리 끈 버튼의 흐린 정도를 화면에서 정한다.
 struct BareButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.brightness(configuration.isPressed ? -0.08 : 0)
@@ -67,7 +63,6 @@ struct BareButton: ButtonStyle {
 }
 
 extension View {
-    /// 맥은 처음 설정에서 Tab으로 글자 칸만 다닌다. 그 설정과 관계없이 버튼에도 Tab으로 가고 Space와 Enter로 누르게 한다.
     func tabStop(radius: CGFloat = 8, _ action: @escaping () -> Void) -> some View {
         focusable(false)
             .contentShape(.focusEffect, .rect(cornerRadius: radius))
@@ -78,7 +73,6 @@ extension View {
             }
     }
 
-    /// 여러 개 중 하나를 고르는 표. 표 전체가 Tab 한 자리이고 화살표로 고른다.
     func arrowPick(columns: Int, count: Int, index: Int, _ pick: @escaping (Int) -> Void) -> some View {
         focusable()
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
@@ -89,7 +83,6 @@ extension View {
     }
 }
 
-/// 처음 나타날 때 옆이나 위아래에서 들어온다. isOn이 거짓이거나 "동작 줄이기"에서는 바로 보인다.
 struct Arrive: ViewModifier {
     let isOn: Bool
     var x: CGFloat = 0
@@ -107,7 +100,6 @@ struct Arrive: ViewModifier {
     }
 }
 
-/// 키보드로 고른 자리의 테두리
 struct FocusRing: ViewModifier {
     let isOn: Bool
     var radius: CGFloat = 7
@@ -146,7 +138,7 @@ struct Badge: View {
             .frame(width: size * 0.64, height: size * 0.64)
             .frame(width: size, height: size)
             .background(CupColor.find(color).tone, in: .rect(cornerRadius: radius))
-            .grayscale(palette.isMono ? 1 : 0) // 흑백에서는 컵 색상의 밝기만 남긴다
+            .grayscale(palette.isMono ? 1 : 0)
             .accessibilityHidden(true)
     }
 }

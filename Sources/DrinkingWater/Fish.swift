@@ -5,15 +5,9 @@ private typealias V3 = SIMD3<Double>
 
 private func mix(_ a: V3, _ b: V3, _ t: Double) -> V3 { a + (b - a) * t }
 
-/// 등뼈의 점마다 타원 단면을 세운 입체 물고기. 돌 때 납작해지지 않고 앞모습이 보인다.
-/// 머리가 먼저 돌고 꼬리로 갈수록 늦게 따라가므로 몸이 C자로 휜다.
-/// 좌표: x 오른쪽, y 위, z 보는 사람 쪽. 방향 0은 오른쪽, π/2는 정면, π는 왼쪽.
 struct Fish {
-    /// 정해진 길을 오가는 자세. 시각만으로 정해진다.
     struct Pose {
-        /// 길의 왼쪽 끝 0에서 오른쪽 끝 1
         let x: Double
-        /// nil이면 돌지 않고 계속 왼쪽을 본다.
         private let phase: Double?
         private let swim: Double
         fileprivate let beat: Double
@@ -21,7 +15,6 @@ struct Fish {
 
         private static let turn = 1.0
 
-        /// swim은 한쪽으로 헤엄치는 초. 끝에 가까워지면 느려지고, 도는 동안에도 조금 더 나갔다 온다.
         init(time: Double, swim: Double, from: Double) {
             let turn = Self.turn, half = swim + turn
             let u = (time + from).truncatingRemainder(dividingBy: 2 * half)
@@ -36,12 +29,10 @@ struct Fish {
             swing = 0.34 + 0.26 * (1 - ease(min(v, abs(swim + turn / 2 - v)) / 1.3))
         }
 
-        /// 계속 왼쪽을 보는 자세. 첫 실행의 시연에서 쓴다.
         init(leftAt time: Double) {
             (x, phase, swim, beat, swing) = (0, nil, 0, time * 6.2, 0.4)
         }
 
-        /// lag초 전의 머리 방향
         fileprivate func yaw(_ lag: Double) -> Double {
             guard let phase else { return .pi }
             let half = swim + Self.turn
@@ -59,7 +50,6 @@ struct Fish {
 
     private static let lag = 0.36
     private static let cosTilt = cos(0.24), sinTilt = sin(0.24)
-    /// 코에서 꼬리까지 [위치, 반높이, 반너비]
     private static let shape: [V3] = [
         V3(0, 0.03, 0.034), V3(0.04, 0.082, 0.076), V3(0.12, 0.138, 0.112), V3(0.25, 0.192, 0.138), V3(0.38, 0.21, 0.142),
         V3(0.52, 0.194, 0.124), V3(0.66, 0.148, 0.09), V3(0.8, 0.098, 0.055), V3(0.92, 0.07, 0.032), V3(1, 0.064, 0.022),
@@ -89,7 +79,6 @@ struct Fish {
         V3(o.x + f.d.x * a + f.s.x * c, o.y + b, o.z + f.d.z * a + f.s.z * c)
     }
 
-    /// 길이 length인 물고기를 원점에 그린다.
     func draw(in g: CGContext, length L: Double, pose: Pose) {
         parts(L, pose).sorted { $0.z < $1.z }.forEach { paint($0, L, g) }
     }
@@ -100,7 +89,7 @@ struct Fish {
             let w = pose.yaw(s * Self.lag) + pose.swing * (s * s * 0.95 + 0.06) * sin(pose.beat - s * 2.7)
             return Face(d: V3(cos(w), 0, sin(w)), s: V3(-sin(w), 0, cos(w)))
         }
-        let N = 20, M = 14 // 길이와 둘레의 조각 수. 더 늘려도 점 화면에서는 거의 같아 보이고 CPU만 더 쓴다.
+        let N = 20, M = 14
         var spine: [Joint] = [], p = V3.zero
         for i in 0...N {
             let s = Double(i) / Double(N), f = face(s)
@@ -120,7 +109,6 @@ struct Fish {
             ))
         }
 
-        // 몸통: 이웃한 단면 사이를 조각으로 채운다
         struct Skin { let v: CGPoint, z: Double, n: V3, up: Double }
         let ring = spine.map { e in
             (0..<M).map { k -> Skin in
@@ -135,7 +123,7 @@ struct Fish {
                 let a = ring[i][k], b = ring[i][(k + 1) % M], c = ring[i + 1][(k + 1) % M], d = ring[i + 1][k]
                 let one = (b.v.x - a.v.x) * (d.v.y - a.v.y) - (b.v.y - a.v.y) * (d.v.x - a.v.x)
                 let two = (d.v.x - c.v.x) * (b.v.y - c.v.y) - (d.v.y - c.v.y) * (b.v.x - c.v.x)
-                if one + two > 0 { continue } // 뒤쪽 면
+                if one + two > 0 { continue }
                 let n = (a.n + b.n + c.n + d.n) / 4
                 parts.append(Part(
                     z: (a.z + b.z + c.z + d.z) / 4, points: [a.v, b.v, c.v, d.v],
@@ -144,7 +132,6 @@ struct Fish {
             }
         }
 
-        // 아가미 덮개
         for k in 0..<M {
             let a = ring[5][k], b = ring[5][(k + 1) % M]
             guard max(abs(a.up), abs(b.up)) < 0.82, a.n.y * Self.sinTilt + a.n.z * Self.cosTilt > 0.1 else { continue }
@@ -155,7 +142,6 @@ struct Fish {
             parts.append(Part(z: a.z + 0.02 * L, points: [arc(k), arc(k + 1)], kind: .gill))
         }
 
-        // 꼬리: 몸보다 더 늦게 따라오는 두 장의 막
         for side in [-1.0, 1.0] {
             let T = 6
             var q: [(p: V3, f: Face, u: Double)] = [], p = spine[N].p + spine[N].f.d * L * 0.03
@@ -174,7 +160,6 @@ struct Fish {
             addFin(top + [edge(5, 0.13), edge(4, 0.02), edge(5, -0.1)] + low.reversed(), rays, .tail)
         }
 
-        // 등지느러미
         let rise = [0.02, 0.13, 0.165, 0.14, 0.09, 0.02], sweep = [0.02, 0.05, 0.08, 0.1, 0.11, 0.08]
         let dorsal = [0.2, 0.3, 0.42, 0.54, 0.66, 0.76].enumerated().map { i, s -> [V3] in
             let e = spot(s), lean = sin(pose.beat * 0.5 - s * 3) * 0.035 * L
@@ -182,7 +167,6 @@ struct Fish {
         }
         addFin(dorsal.map { $0[0] } + dorsal.map { $0[1] }.reversed(), Array(dorsal[1..<5]), .fin)
 
-        // 가슴, 배, 뒷지느러미
         func paddle(_ s: Double, _ side: Double, _ y: Double, _ len: Double, _ wide: Double, _ flap: Double) {
             let e = spot(s), o = Self.at(e.p, e.f, 0, y * e.h, side * e.w * 0.82)
             func tip(_ a: Double, _ k: Double) -> V3 {
@@ -197,7 +181,6 @@ struct Fish {
             paddle(0.56, side, -0.86, 0.15, 0.05, 0.25 - 0.2 * flap)
         }
 
-        // 눈: 옆에서는 하나, 정면에서는 둘이 보인다
         for side in [-1.0, 1.0] {
             let e = spot(0.115), n = e.f.d * 0.55 + e.f.s * side * 0.83, see = 0.1 * Self.sinTilt + n.z * Self.cosTilt
             guard see >= 0.06 else { continue }
@@ -213,7 +196,7 @@ struct Fish {
         case .body(let light, let up, let s, let k):
             let base = mix(belly, back, ease((up + 0.95) / 1.15))
             let scaled = s > 0.28 && s < 0.9 && up > -0.45 && (Int((s * 20 + 0.5).rounded()) + k) % 2 != 0
-            let l = 0.5 + light * 0.64 + (scaled ? 0.07 : 0) // 바닥에서 되비치는 빛 .5
+            let l = 0.5 + light * 0.64 + (scaled ? 0.07 : 0)
             g.setColor(l > 0.94 ? mix(base, V3(repeating: 1), (l - 0.94) * 1.2) : mix(base * shade + dark * 0.12, base, l / 0.94))
             g.setLineWidth(0.7)
             g.setLineJoin(.round)
@@ -235,7 +218,6 @@ struct Fish {
             dot(w, r, eye)
             dot(r * 0.26, r * 0.3, V3(repeating: 1), w * 0.3, -r * 0.38)
         case .tail, .fin:
-            // 막의 바깥 가장자리는 둥글게 잇는다
             func middle(_ i: Int) -> CGPoint {
                 let a = v[i % v.count], b = v[(i + 1) % v.count]
                 return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)

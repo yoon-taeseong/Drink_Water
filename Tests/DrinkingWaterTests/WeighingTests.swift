@@ -1,7 +1,6 @@
 import Testing
 @testable import DrinkingWater
 
-/// 100Hz로 같은 압력을 넣고 끝난 시각을 돌려준다.
 private func feed(_ weighing: inout Weighing, _ pressure: Float?, from start: Double, seconds: Double) -> Double {
     for i in 0..<Int(seconds * 100) {
         weighing.update(pressure: pressure, at: start + Double(i) / 100)

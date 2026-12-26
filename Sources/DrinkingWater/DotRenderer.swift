@@ -1,23 +1,17 @@
 import AppKit
 import CoreText
 
-/// 작은 그림(화소 하나가 점 하나)을 그린 뒤 점으로 옮긴다. 진한 화소일수록 점이 크다.
-/// 움직임의 상태는 화면을 다시 그리게 하지 않도록 관찰 대상으로 만들지 않는다.
 @MainActor
 final class DotRenderer {
     enum Scene: Equatable {
         case blank
         case tank(day: String, total: Int, goal: Int?)
-        /// 메뉴 막대의 가로 어항
         case strip(day: String, total: Int, goal: Int?)
         case finger
-        /// 재는 중. 무게는 매번 바뀌므로 `frame`에 따로 넘긴다. empty는 빈 컵 무게로, 컵을 등록할 때는 없다.
         case cup(empty: Double?)
         case result(String, water: Double)
         case failed
-        /// 첫 실행의 재는 방법 시연. still이면 한 장면만 보여 준다.
         case demo(still: Bool)
-        /// 첫 실행에서 고르고 있는 컵
         case mine(Cup)
     }
 
@@ -28,21 +22,16 @@ final class DotRenderer {
     private(set) var rows = 0
     private(set) var small: CGContext!
     private var output: CGContext!
-    /// 마지막으로 내보낸 그림
     private var image: CGImage?
     private var masks: [[UInt32]] = []
     private var side = 0
-    /// 점마다 지금 크기. 목표 크기로 부드럽게 따라간다.
     private var sizes: [Double] = []
-    /// 점마다 마지막으로 찍은 색과 크기. 그대로인 점은 다시 찍지 않는다.
     private var stamped: [UInt32] = []
     private var space = CGColorSpace(name: CGColorSpace.sRGB)!
-    /// 점 사이의 간격(pt)
     let pitch: CGFloat
 
     init(pitch: CGFloat = Style.dotPitch) { self.pitch = pitch }
 
-    /// 양 끝에 한 칸씩 남기고 들어가는 점의 수
     func count(_ length: CGFloat) -> Int { Int((length - pitch * 2) / pitch) }
 
     private var clock = 0.0
@@ -53,18 +42,14 @@ final class DotRenderer {
     private var pour: Pour?
     private var rain: [Drop] = []
     private var glass: Double?
-    /// 시연을 시작한 뒤의 초. `clock`과 달리 시연을 열 때마다 처음부터 센다.
     private var demoTime = 0.0
 
-    /// 저장하거나 목표를 바꾼 뒤 물이 from에서 지금까지 차오르게 한다.
     func startPour(on day: String, from share: Double, was total: Int, to newShare: Double) {
         pour = Pour(day: day, from: Tank.level(share), to: Tank.level(newShare), was: total)
         water = Tank.level(share)
         rain = []
     }
 
-    /// 지금 모습을 그린다. still이면 움직이지 않는 한 장면이다.
-    /// space는 창이 놓인 화면의 색 공간이다. 다르면 맥이 그림을 매번 변환하느라 CPU를 훨씬 더 쓴다.
     func frame(
         _ scene: Scene, weight: Double, size: CGSize, scale: CGFloat, space: CGColorSpace? = nil, palette: Palette, at date: Date, still: Bool
     ) -> CGImage? {
@@ -92,8 +77,6 @@ final class DotRenderer {
             drawDemo(demoTime.truncatingRemainder(dividingBy: Demo.loop), palette)
         case .mine(let cup): drawMine(cup, palette)
         }
-        // 화면이 다시 그려졌을 뿐 시간이 흐르지 않았으면 점 크기를 그대로 둔다.
-        // 바뀐 점이 없으면 같은 그림을 돌려준다. 새 그림을 넘기면 내용이 같아도 화면이 다시 복사한다.
         if compose(palette, goalLine, follow: still ? 1 : 1 - pow(0.5, step * 60)) { image = output.makeImage() }
         return image
     }
@@ -110,7 +93,6 @@ final class DotRenderer {
         }
     }
 
-    /// 움직임 없이 바로 그날의 물 높이로 맞춘다.
     private func settle(_ total: Int, _ goal: Int?) {
         water = Tank.level(goal.map { Double(total) / Double($0) } ?? 0)
         full = 1
@@ -126,13 +108,12 @@ final class DotRenderer {
             CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: format)!
         }
         small = context(columns, rows, CGImageAlphaInfo.premultipliedLast.rawValue)
-        small.translateBy(x: 0, y: CGFloat(rows)) // 위가 0이 되게 뒤집는다
+        small.translateBy(x: 0, y: CGFloat(rows))
         small.scaleBy(x: 1, y: -1)
         small.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
         output = context(columns * side, rows * side, CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
         sizes = Array(repeating: 0, count: columns * rows)
         stamped = Array(repeating: .max, count: columns * rows)
-        // 크기가 다른 동그란 점 33개를 미리 만들어 두고 찍는다.
         masks = (0...32).map { step in
             let radius = Double(side) * (0.2 + 0.27 * Double(step) / 32), middle = Double(side) / 2
             return (0..<side * side).map { i in
@@ -144,7 +125,6 @@ final class DotRenderer {
 
     // MARK: 어항
 
-    /// 차오르는 물을 step만큼 옮기고, 목표까지 다 찼는지 돌려준다. rise는 차오르는 데 걸리는 시간(초)이다.
     private func fill(_ total: Int, _ goal: Int?, _ step: Double, _ still: Bool, rise: Double) -> Bool {
         if still { settle(total, goal) }
         if var p = pour {
@@ -157,7 +137,6 @@ final class DotRenderer {
 
     private static let goldfish = ["....oo...", "f..oooo..", "ffoooooeo", "ffooooooo", "f..bbbb..", "....f.f.."]
 
-    /// 왼쪽부터 물이 찬다. 금붕어는 물 앞쪽에서 조금씩 움직이기만 하고 돌지 않는다.
     private func drawStrip(_ total: Int, _ goal: Int?, _ palette: Palette, _ step: Double, _ still: Bool) {
         let isFull = fill(total, goal, step, still, rise: 1.2), m = Double(rows), t = clock
         guard water > 0 else { return }
@@ -176,7 +155,7 @@ final class DotRenderer {
                 case "o": small.setColor(fish)
                 case "f": small.setColor(palette.fin.rgb)
                 case "b": small.setColor(belly)
-                case "e": small.setColor((palette.isMono ? palette.white : palette.text).rgb) // 흑백에서는 몸이 글자와 같은 색이다
+                case "e": small.setColor((palette.isMono ? palette.white : palette.text).rgb)
                 default: continue
                 }
                 small.fill(CGRect(x: x + Double(column), y: y + Double(row), width: 1, height: 1))
@@ -217,7 +196,6 @@ final class DotRenderer {
                 let d = Double(i), k = (t * (0.09 + Double(i % 3) * 0.02) + d * 0.37).truncatingRemainder(dividingBy: 1)
                 small.fill(CGRect(x: (n * (0.5 + d * 0.07) + sin(t + d)).rounded(), y: (m - k * depth).rounded(), width: 1, height: 1))
             }
-            // 큰 물고기는 숫자 아래로, 작은 물고기는 숫자 오른쪽으로 다녀서 숫자에 가려지지 않는다.
             let fish = Fish(palette: palette), right = max(0.55, end / n)
             let school: [(k: Double, deep: Double, swim: Double, from: Double, left: Double)] = [
                 (1, 0.5, 8, 1.4, 0.3), (0.6, 0.56, 6, 4, right), (0.5, 0.24, 7, 11, right),
@@ -232,7 +210,7 @@ final class DotRenderer {
                 fish.draw(in: small, length: L, pose: pose)
                 small.restoreGState()
             }
-            _ = number(palette.water.rgb, edge: 4) // 물고기가 뒤로 지나가도 숫자가 읽히게 물색 테두리를 두른다
+            _ = number(palette.water.rgb, edge: 4)
             _ = number(white)
             small.restoreGState()
         }
@@ -253,7 +231,6 @@ final class DotRenderer {
         return (tank.goalRow, end)
     }
 
-    /// 숫자를 그리고 오른쪽 끝을 돌려준다. was와 다른 자리만 위로 굴러 넘어간다.
     @discardableResult
     private func digits(_ text: String, was: String, u: Double, baseline: Double, size: Double, color: SIMD3<Double>, edge: Double = 0) -> Double {
         func split(_ s: String) -> (number: [Character], unit: String) {
@@ -288,7 +265,6 @@ final class DotRenderer {
 
     private var lines: [String: CTLine] = [:]
 
-    /// 기본 자간은 초안의 숫자 폭에 맞춘 것이다.
     private func line(_ text: String, _ size: Double, kern: Double = -0.033) -> CTLine {
         let key = "\(text)\(size) \(kern)"
         if let line = lines[key] { return line }
@@ -327,11 +303,9 @@ final class DotRenderer {
 
     private func drawMeter(_ text: String, _ added: Double, _ palette: Palette, _ step: Double, _ still: Bool) {
         let size = Tank(rows: rows).fontSize, m = Double(rows), middle = m / 2, r = m * 0.36
-        // 메뉴 막대는 좁아서, 네 자리 숫자와 닿지 않게 컵을 오른쪽 끝에 붙인다.
         let x = rows > 30 ? Double(columns) * 0.8 : Double(columns) - r * 0.8 - 4
         digits(text, was: text, u: 1, baseline: (middle + size * 0.36).rounded(), size: size, color: palette.text.rgb)
 
-        // 컵 크기를 모르므로 많아질수록 천천히 올라 넘치지 않게 한다.
         let goal = 1 - exp(-added / 350), before = glass ?? goal
         let level = still ? goal : before + (goal - before) * (1 - pow(0.88, step * 60))
         glass = level
@@ -361,11 +335,8 @@ final class DotRenderer {
 
     // MARK: 첫 실행
 
-    /// 좌표와 시각은 design/firstrun/1-guide.html의 `demo`, `macbook`, `glass`, `mine`, `LINES`의 값이다.
     private enum Demo {
-        /// 되풀이하는 초
         static let loop = 13.0
-        /// 멈춘 한 장면의 시각
         static let still = 5.6
         static let lines = [
             (0, String(localized: "손가락 하나를 대고")), (2.3, String(localized: "그대로 둔 채 컵을 올리면")), (4.9, String(localized: "컵 무게를 빼고 물만 셉니다")),
@@ -373,12 +344,10 @@ final class DotRenderer {
         ]
     }
 
-    /// 마지막으로 그린 시연 장면의 설명. 그림과 어긋나지 않게 `frame`을 부른 뒤에 읽는다.
     var demoLine: String {
         Demo.lines.last { $0.0 <= demoTime.truncatingRemainder(dividingBy: Demo.loop) }!.1
     }
 
-    /// 맥북을 위에서 보고, 손가락을 댄 채 컵을 올리면 물의 양이 나오고 어항이 차는 것까지 보여 준다. k는 한 바퀴 안의 초다.
     private func drawDemo(_ k: Double, _ palette: Palette) {
         func span(_ a: Double, _ b: Double) -> Double { ease((k - a) / (b - a)) }
         let n = Double(columns), m = Double(rows), t = clock, size = Tank(rows: rows).fontSize, baseline = (m / 2 + size * 0.36).rounded()
@@ -387,7 +356,6 @@ final class DotRenderer {
         if shown > 0 {
             let pad = drawMacBook(palette, shown), r = max(2, m * 0.068), x = pad.minX + 4 + r * 1.2, y = pad.maxY - 4 - r * 1.2, land = span(0.7, 1.2)
             func circle(_ y: Double, _ r: Double) -> CGRect { CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2) }
-            // 손가락이 먼저 닿고, 컵이 내려온 뒤에도 그대로 있다.
             if k > 1.2 {
                 small.setLineWidth(1.2)
                 for i in 0..<2 {
@@ -406,7 +374,6 @@ final class DotRenderer {
             }
         }
 
-        // 숫자: 0g → 컵과 물 → 물만 → 하루 동안 쌓인 양
         let all = grams(554 * span(3.1, 4))
         let (now, was, u): (String, String, Double) = k < 4.9 ? (all, all, 1)
             : k < 8.2 ? (k < 5.3 ? "216g" : "216ml", "554g", (k - 4.9) / 0.7)
@@ -446,7 +413,6 @@ final class DotRenderer {
         small.restoreGState()
     }
 
-    /// 위에서 본 맥북: 바깥 윤곽, 키보드, 트랙패드. 트랙패드의 자리를 돌려준다.
     private func drawMacBook(_ palette: Palette, _ alpha: Double) -> CGRect {
         let h = Double(rows) - 3, isBig = rows > 38, key = isBig ? 4.0 : 3, keys = isBig ? 12.0 : 9, w = key * 14 + 7, x = Double(columns) - 6 - w
         let width = (w * 0.62).rounded(), top = 1 + 3 + keys + 2
@@ -467,7 +433,6 @@ final class DotRenderer {
         return pad
     }
 
-    /// 살짝 위에서 본 유리컵. (x, y)는 바닥 가운데다.
     private func drawGlass(x: Double, y: Double, height h: Double, _ palette: Palette, _ alpha: Double) {
         let fill = 0.62
         func radius(_ u: Double) -> Double { h * (0.3 + 0.1 * u) }
@@ -475,7 +440,6 @@ final class DotRenderer {
             let a = radius(u) - shrink, b = h * 0.1 * (shrink > 0 ? 0.8 : 1)
             return CGRect(x: x - a, y: y - h * u - b, width: a * 2, height: b * 2)
         }
-        /// 높이 from에서 to까지의 옆면과 앞쪽 바닥. closed면 뒤쪽 가장자리로 닫는다.
         func side(_ from: Double, _ to: Double, closed: Bool) -> CGPath {
             func ring(_ u: Double) -> CGAffineTransform { CGAffineTransform(translationX: x, y: y - h * u).scaledBy(x: radius(u), y: h * 0.1) }
             let path = CGMutablePath()
@@ -508,7 +472,6 @@ final class DotRenderer {
         small.restoreGState()
     }
 
-    /// 고르고 있는 컵. 이름은 왼쪽에, 아이콘은 트랙패드 위에 그린다.
     private func drawMine(_ cup: Cup, _ palette: Palette) {
         let m = Double(rows), pad = drawMacBook(palette, 0.55), k = m * 0.62 / 24, icon = CupIcon.find(cup.icon)
         let rect = CGRect(x: pad.midX - 12 * k, y: pad.maxY - m * 0.08 - 21.5 * k, width: 24 * k, height: 24 * k)
@@ -524,7 +487,7 @@ final class DotRenderer {
             small.endTransparencyLayer()
         }
         put(icon.shape, rect.insetBy(dx: -CupIcon.shapeMargin * k, dy: -CupIcon.shapeMargin * k), palette.screen.rgb)
-        put(icon.nsImage, rect, (palette.isMono ? palette.text : CupColor.find(cup.color).tone).rgb) // 흑백에서 밝기만 남기면 노란 컵이 바탕에 묻힌다
+        put(icon.nsImage, rect, (palette.isMono ? palette.text : CupColor.find(cup.color).tone).rgb)
 
         let room = pad.minX - (pad.width * 0.31).rounded(.down) - 14, big = (m * 0.46).rounded()
         func width(_ line: CTLine) -> Double { CTLineGetTypographicBounds(line, nil, nil, nil) }
@@ -538,7 +501,6 @@ final class DotRenderer {
 
     // MARK: 점으로 옮기기
 
-    /// 바뀐 점이 있으면 true를 돌려준다.
     private func compose(_ palette: Palette, _ goalLine: (row: Int, from: Double)?, follow: Double) -> Bool {
         let source = small.data!.assumingMemoryBound(to: UInt8.self), target = output.data!.assumingMemoryBound(to: UInt32.self)
         let width = columns * side, side = side
@@ -547,7 +509,6 @@ final class DotRenderer {
             return color.components!.prefix(3).reduce(0) { $0 << 8 | UInt32((min(1, max(0, $1)) * 255).rounded()) }
         }
         let white = pack(SIMD3(repeating: 1)), ink = pack(palette.text.rgb + (palette.screen.rgb - palette.text.rgb) * 0.25), off = pack(palette.dotOff.rgb)
-        // 점마다 도는 안쪽에서는 클로저를 쓰지 않는다. 부를 때마다 메인 스레드인지 검사해 두 배로 느려진다.
         let lineRow = goalLine?.row ?? -1, lineStart = goalLine?.from ?? 0
         var isChanged = false
         for row in 0..<rows {
@@ -558,7 +519,7 @@ final class DotRenderer {
                 let size = sizes[index], color: UInt32
                 if size < 0.08 { color = off }
                 else if onLine { color = opaque < 128 ? ink : white }
-                else if opaque > 0 { // 투명도가 곱해진 값을 되돌린다
+                else if opaque > 0 {
                     let red = UInt32(pixel[0]) * 255 / opaque, green = UInt32(pixel[1]) * 255 / opaque, blue = UInt32(pixel[2]) * 255 / opaque
                     color = min(255, red) << 16 | min(255, green) << 8 | min(255, blue)
                 } else { color = off }

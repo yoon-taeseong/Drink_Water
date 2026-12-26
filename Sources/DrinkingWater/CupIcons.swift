@@ -1,8 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// 임시 아이콘(24×24, 선). 오픈소스 아이콘을 고르면 `all`의 그림과 `svg`의 선 모양만 바꾸면 된다.
-/// id는 저장된 컵이 가리키므로 바꾸지 않는다.
 struct CupIcon: Identifiable {
     let id: String
     let name: LocalizedStringResource
@@ -25,7 +23,6 @@ struct CupIcon: Identifiable {
 
     static func find(_ id: String) -> CupIcon { all.first { $0.id == id } ?? all[0] }
 
-    /// margin은 24칸 바깥으로 더 보여 줄 칸 수
     private func svg(stroke: Double, fill: String, margin: Double) -> String {
         """
         <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="\(-margin) \(-margin) \(24 + margin * 2) \(24 + margin * 2)" fill="\(fill)" stroke="#000" \
@@ -41,7 +38,6 @@ struct CupIcon: Identifiable {
     @MainActor private static let lines = images(stroke: 2, fill: "none", margin: 0)
     @MainActor private static let shapes = images(stroke: 7, fill: "#000", margin: shapeMargin)
     @MainActor var nsImage: NSImage { Self.lines[id]! }
-    /// 안까지 채우고 둘레를 넓힌 모양. 점 그림에서 아이콘 뒤를 비울 때 쓴다. 사방으로 `shapeMargin`칸씩 더 크다.
     @MainActor var shape: NSImage { Self.shapes[id]! }
     @MainActor var image: Image { Image(nsImage: nsImage).renderingMode(.template).resizable() }
 }
