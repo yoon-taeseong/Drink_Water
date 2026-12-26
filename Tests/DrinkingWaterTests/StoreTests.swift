@@ -61,7 +61,7 @@ struct StoreTests {
 
     @Test(arguments: [("지브리 유리컵", "이"), ("텀블러", "가"), ("텀블러 1", "이"), ("컵 4", "가"), ("Mug", "이")])
     func cupNameTakesMatchingParticle(name: String, particle: String) {
-        #expect(glass(name: name).subject == "\"\(name)\"\(particle)")
+        #expect(glass(name: name).particle == particle)
     }
 
     /// 마지막 컵까지 지워도 기록은 남고, 다시 열 때 예전 cupWeight에서 되살아나지 않는다.

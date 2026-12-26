@@ -5,7 +5,7 @@ import SwiftUI
 /// id는 저장된 컵이 가리키므로 바꾸지 않는다.
 struct CupIcon: Identifiable {
     let id: String
-    let name: String
+    let name: LocalizedStringResource
     let path: String
 
     static let all = [

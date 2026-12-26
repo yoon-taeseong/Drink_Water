@@ -30,7 +30,7 @@ struct DotScreen: View {
                 }
             }
             if case .tank(_, _, let goal?) = scene {
-                Text("목표 " + ml(goal))
+                Text("목표 \(ml(goal))")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(palette.text)
                     .padding(.horizontal, 7)

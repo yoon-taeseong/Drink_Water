@@ -57,7 +57,7 @@ struct PopoverView: View {
         VStack(spacing: 0) {
             if store.isNew, notice == nil {
                 screen(.blank, height: 96).padding(.top, 14)
-                Note(title: "먼저 빈 컵의 무게를 등록하세요.", detail: "한 번만 등록하면, 다음부터는 물 무게만 계산합니다.")
+                Note(title: String(localized: "먼저 빈 컵의 무게를 등록하세요."), detail: String(localized: "한 번만 등록하면, 다음부터는 물 무게만 계산합니다."))
                     .padding(.horizontal, 2)
                     .frame(maxHeight: .infinity, alignment: .top)
             } else {
@@ -105,7 +105,7 @@ struct PopoverView: View {
 
     private var summary: some View {
         let total = store.total(on: today)
-        let left = store.goal(on: today).map { total >= $0 ? "목표를 채웠습니다." : "목표까지 \(ml($0 - total))" } ?? "목표 없음"
+        let left = store.goal(on: today).map { total >= $0 ? String(localized: "목표를 채웠습니다.") : String(localized: "목표까지 \(ml($0 - total))") } ?? String(localized: "목표 없음")
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(ml(total)).font(.system(size: 32, weight: .bold)).tracking(-0.64).monospacedDigit()
             Spacer(minLength: 0)
@@ -113,7 +113,7 @@ struct PopoverView: View {
         }
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("오늘 마신 물 \(ml(total)). \(left)")
+        .accessibilityLabel(String(localized: "오늘 마신 물") + " \(ml(total)). \(left)")
         .accessibilityAddTraits(.isStaticText)
     }
 
@@ -128,7 +128,7 @@ struct PopoverView: View {
             if let notice {
                 Note(title: notice).padding(.horizontal, 12)
             } else if entries.isEmpty {
-                Note(title: "오늘 기록이 없습니다.", detail: "물을 새로 떠오면 Space를 누르고 컵을 재세요.").padding(.horizontal, 12)
+                Note(title: String(localized: "오늘 기록이 없습니다."), detail: String(localized: "물을 새로 떠오면 Space를 누르고 컵을 재세요.")).padding(.horizontal, 12)
             } else {
                 EntryList(entries: entries, newEntry: newEntry, isSmall: true)
             }
@@ -148,7 +148,7 @@ struct PopoverView: View {
     /// 컵 무게로 클릭이 눌릴 수 있어 누를 것을 두지 않는다.
     private func measuring(_ phase: Weighing.Phase) -> some View {
         let text = MeasureText(phase, session)
-        let (step, name): (Int?, String) = switch phase {
+        let (step, name): (Int?, LocalizedStringKey) = switch phase {
         case .finger: (0, "손가락 대기")
         case .cup: (1, "컵 올리기")
         case .done: (2, "결과 확인")

@@ -1,0 +1,176 @@
+/* 왼쪽은 코드에 쓴 한국어 문장이고 오른쪽은 영어 화면에 나오는 말이다. 코드의 문장을 고치면 왼쪽도 같이 고친다. */
+
+/* 메인 화면 */
+"물 떠왔어요 (Space)" = "Weigh water (Space)";
+"목표 정하기" = "Set goal";
+"오늘로 돌아가기" = "Back to today";
+"오늘 마신 물" = "Water today";
+"이날 마신 물" = "Water that day";
+"목표까지 %@" = "%@ to go";
+"목표까지 %@ 모자랐습니다." = "%@ short of the goal.";
+"목표를 채웠습니다." = "Goal reached.";
+"목표를 정하면 어항에 물이 찹니다." = "Set a goal to fill the tank.";
+"목표를 정하기 전의 날입니다." = "No goal was set yet.";
+"목표 %@" = "Goal %@";
+"목표 없음" = "No goal";
+"먼저 빈 컵의 무게를 등록하세요." = "Weigh your empty cup first.";
+"한 번만 등록하면, 다음부터는 물 무게만 계산합니다." = "You only do this once. After that, only the water counts.";
+"컵 등록 (Space)" = "Add cup (Space)";
+"이제 첫 물을 재 보세요." = "Now weigh your first water.";
+"오늘 기록이 없습니다." = "Nothing recorded today.";
+"이날은 기록이 없습니다." = "Nothing recorded that day.";
+"컵에 물을 떠와서 바닥을 닦고, Space를 누르세요." = "Fill your cup, wipe the bottom dry, and press Space.";
+"물을 새로 떠오면 Space를 누르고 컵을 재세요." = "Each time you refill your cup, press Space and weigh it.";
+"마신 물" = "Water";
+"측정시간" = "Time";
+"마신 물 기록" = "Water records";
+"마신 시각: %@" = "Water times: %@";
+"마신 시각 없음" = "No water times";
+"0시" = "12 AM";
+"6시" = "6 AM";
+"12시" = "12 PM";
+"18시" = "6 PM";
+"24시" = "12 AM";
+"메뉴 막대에서도 잴 수 있습니다." = "You can also weigh from the menu bar.";
+"창을 닫아도 앱은 켜져 있습니다." = "The app keeps running after you close the window.";
+"안내 닫기" = "Close tip";
+"빈 어항" = "Empty tank";
+"어항에 물이 %lld%% 찼습니다" = "The tank is %lld%% full";
+
+/* 메뉴 막대 */
+"Drinking Water, 오늘 %@" = "Drinking Water, %@ today";
+"Drinking Water, 오늘 %@, 목표의 %lld%%" = "Drinking Water, %1$@ today, %2$lld%% of the goal";
+"오늘 기록" = "Today";
+"%lld번" = "Entries: %lld";
+"앱에서 컵 등록 (Space)" = "Add cup in the app (Space)";
+"앱 열기" = "Open app";
+"종료" = "Quit";
+
+/* 컵 */
+"컵" = "Cup";
+"컵 추가" = "Add cup";
+"컵 정보 보기" = "Cup info";
+"컵 삭제" = "Delete cup";
+"‘%@’ 정보" = "“%@” info";
+"컵 %lld" = "Cup %lld";
+"이름:" = "Name:";
+"이름" = "Name";
+"색상:" = "Color:";
+"색상" = "Color";
+"아이콘:" = "Icon:";
+"아이콘" = "Icon";
+"아이콘 고르기, 지금 %@" = "Choose an icon, now %@";
+"빈 컵 재기" = "Weigh empty cup";
+"확인" = "OK";
+"취소" = "Cancel";
+"삭제" = "Delete";
+"이 컵을 삭제할까요?" = "Delete this cup?";
+/* 뒤의 %@는 한국어 조사라서 영어에서는 뺀다. */
+"\"%@\"%@ 지워집니다. 마신 물 기록은 그대로 남습니다." = "“%1$@” will be deleted. Your water records will stay.";
+
+/* 하루 목표 */
+"하루 목표" = "Daily goal";
+"하루 목표, ml" = "Daily goal, ml";
+"하루에" = "Per day";
+"100ml씩 바꾸기" = "Change by 100ml";
+"100ml부터 9,900ml까지 정할 수 있습니다." = "Choose from 100ml to 9,900ml.";
+"오늘부터 적용합니다. 지난날의 어항은 그대로입니다." = "Starts today. Past days keep their own goal.";
+
+/* 처음 할 일 */
+"처음 할 일" = "Getting started";
+"컵 등록" = "Add cup";
+"첫 물 재기" = "First water";
+"%@ 끝남" = "%@, done";
+"%@ 아직" = "%@, not done yet";
+"트랙패드에 컵을 올리면\n마신 물을 재 줍니다" = "Put a cup on your trackpad\nto weigh the water you drink";
+"빈 컵을 한 번만 재 두면, 다음부터는 물 무게만 셉니다." = "Weigh the empty cup once. After that, only the water counts.";
+"내장 트랙패드를 찾지 못했습니다" = "No built-in trackpad found";
+"내장 트랙패드를 찾지 못했습니다." = "No built-in trackpad found.";
+"Force Touch 트랙패드가 있는 맥북에서만 잴 수 있습니다.\n맥북에서도 이 말이 나오면 앱을 종료했다가 다시 열어 보세요." = "Weighing needs a MacBook with a Force Touch trackpad.\nIf you see this on a MacBook, quit the app and open it again.";
+"어떤 컵을 쓰나요?" = "Which cup do you use?";
+"유리컵처럼 금속이 아니고 30g보다 무거운 컵을 비워서 준비하세요." = "Use an empty, non-metal cup over 30g, like a glass.";
+"이전" = "Back";
+"하루에 얼마나 마실까요?" = "How much will you drink a day?";
+"마신 만큼 어항에 물이 차고, 물이 더 차면 금붕어가 나타납니다." = "The tank fills as you drink. Drink more and a goldfish appears.";
+"건너뛰기" = "Skip";
+"예시" = "Example";
+"손가락 하나를 대고" = "Rest one finger on the trackpad";
+"그대로 둔 채 컵을 올리면" = "Keep it there and put the cup on";
+"컵 무게를 빼고 물만 셉니다" = "The cup is subtracted, so only the water counts";
+"목표를 정하면 마신 만큼 어항에 물이 찹니다" = "Set a goal, and the tank fills as you drink";
+"재는 방법 예시. 트랙패드에 손가락 하나를 대고, 그대로 둔 채 컵을 올리면 컵 무게를 빼고 물만 셉니다. 목표를 정하면 마신 만큼 어항에 물이 찹니다." = "Example of how to weigh. Rest one finger on the trackpad, keep it there, and put the cup on. The cup is subtracted, so only the water counts. Set a goal, and the tank fills as you drink.";
+
+/* 재는 동안 */
+"물 측정" = "Weigh water";
+"손가락 대기" = "Rest finger";
+"컵 올리기" = "Place cup";
+"결과 확인" = "Check result";
+"측정 실패" = "Not weighed";
+"손가락 하나를 가볍게 대세요" = "Rest one finger lightly";
+"트랙패드를 비우고, 소리가 날 때까지 그대로 두세요." = "Clear the trackpad and hold still until you hear a sound.";
+"빈 컵을 올리세요" = "Put the empty cup on";
+"물이 담긴 컵을 올리세요" = "Put the cup of water on";
+"손가락은 그대로 두고, 컵에서 손을 떼세요." = "Keep that finger there and let go of the cup.";
+"지금 무게 %@" = "Weight now %@";
+"컵 무게 %@" = "Cup weight %@";
+"%@의 무게로 등록할까요?" = "Save this as the weight of %@?";
+"%@ 추가" = "Add %@";
+"전체 %@에서 %@ %@을 뺐습니다." = "%1$@ in total, minus %3$@ for %2$@.";
+"오늘 기록에 저장합니다." = "This will be saved to today.";
+"오늘 어항은 이미 가득 찼습니다." = "Today’s tank is already full.";
+"저장하면 오늘 어항이 가득 찹니다." = "Saving this fills today’s tank.";
+"저장하면 목표까지 %@ 남습니다." = "%@ to go after you save.";
+"오늘 기록에 저장하면 목표까지 %@ 남습니다." = "This will be saved to today, with %@ to go.";
+"물이 너무 적습니다" = "Too little water";
+"다시 재거나, 취소하고 고른 컵이 맞는지 확인하세요." = "Retry, or cancel and check that the right cup is selected.";
+"손가락이 떨어졌습니다" = "Your finger came off";
+"측정이 끝날 때까지 손가락을 대고 있어야 합니다." = "Keep it on the trackpad until weighing is done.";
+"30초 안에 측정하지 못했습니다" = "Couldn’t weigh it in 30 seconds";
+"컵이 흔들리지 않게 놓고 다시 재 보세요." = "Set the cup down so it doesn’t wobble, then retry.";
+"커서는 이 창 위에 두세요" = "Keep the pointer in this window";
+"저장" = "Save";
+"다시 재기" = "Retry";
+
+/* 달력 */
+"%@ 달력 크게 보기" = "Open calendar, %@";
+"월 고르기" = "Choose a month";
+"달력으로 돌아가기" = "Back to the calendar";
+"지난달" = "Previous month";
+"다음 달" = "Next month";
+"지난해" = "Previous year";
+"다음 해" = "Next year";
+"오늘" = "Today";
+"닫기" = "Close";
+"아직 오지 않은 날" = "Not here yet";
+"기록 없음" = "No records";
+
+/* 오류 */
+"저장된 값을 읽지 못했습니다. 기록을 잃지 않도록 새로 저장하지 않습니다." = "Couldn’t read your saved data. Nothing new will be saved, so that your records aren’t lost.";
+
+/* 컵 아이콘 */
+"유리컵" = "Glass";
+"텀블러" = "Tumbler";
+"머그컵" = "Mug";
+"물병" = "Bottle";
+"빨대 컵" = "Straw cup";
+"찻잔" = "Teacup";
+"와인잔" = "Wine glass";
+"주전자" = "Kettle";
+"물방울" = "Water drop";
+"하트" = "Heart";
+"별" = "Star";
+"집" = "House";
+
+/* 컵 색상 */
+"빨강" = "Red";
+"주황" = "Orange";
+"노랑" = "Yellow";
+"초록" = "Green";
+"하늘" = "Sky blue";
+"파랑" = "Blue";
+"남색" = "Indigo";
+"분홍" = "Pink";
+"보라" = "Purple";
+"갈색" = "Brown";
+"회색" = "Gray";
+"살구" = "Apricot";

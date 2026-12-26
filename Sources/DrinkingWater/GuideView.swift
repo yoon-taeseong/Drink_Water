@@ -20,9 +20,9 @@ struct GuidePanel: View {
         GeometryReader { geometry in
             HStack(spacing: 28) {
                 VStack(alignment: .leading, spacing: 12) {
-                    mark(1, "컵 등록", isOn: session.step == .cup, isDone: !store.cups.isEmpty)
-                    mark(2, "하루 목표", isOn: session.step == .goal, isDone: store.goal(on: session.today) != nil)
-                    mark(3, "첫 물 재기", isOn: false, isDone: false)
+                    mark(1, String(localized: "컵 등록"), isOn: session.step == .cup, isDone: !store.cups.isEmpty)
+                    mark(2, String(localized: "하루 목표"), isOn: session.step == .goal, isDone: store.goal(on: session.today) != nil)
+                    mark(3, String(localized: "첫 물 재기"), isOn: false, isDone: false)
                     Spacer(minLength: 0)
                 }
                 .frame(width: min(200, geometry.size.width - 548), alignment: .leading) // 창이 좁으면 오른쪽 칸을 먼저 남긴다
@@ -50,7 +50,7 @@ struct GuidePanel: View {
         }
         .frame(height: 24)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name + (isDone ? " 끝남" : isOn ? "" : " 아직"))
+        .accessibilityLabel(isDone ? String(localized: "\(name) 끝남") : isOn ? name : String(localized: "\(name) 아직"))
         .accessibilityAddTraits(isOn ? [.isStaticText, .isSelected] : .isStaticText)
     }
 
@@ -105,7 +105,7 @@ struct GuidePanel: View {
             .modifier(slide(2, isOn: slides))
     }
 
-    private func title(_ text: String, slides: Bool) -> some View {
+    private func title(_ text: LocalizedStringKey, slides: Bool) -> some View {
         Text(text).font(.system(size: 20, weight: .bold)).tracking(-0.2)
             .accessibilityAddTraits(.isHeader)
             .padding(.bottom, 12)
@@ -113,7 +113,7 @@ struct GuidePanel: View {
     }
 
     /// Enter는 오른쪽 버튼이다. 왼쪽 버튼에 Tab으로 가 있을 때만 그 버튼을 누른다.
-    private func buttons(_ back: String, _ goBack: @escaping () -> Void, _ next: String, _ goNext: @escaping () -> Void, isReady: Bool) -> some View {
+    private func buttons(_ back: LocalizedStringKey, _ goBack: @escaping () -> Void, _ next: LocalizedStringKey, _ goNext: @escaping () -> Void, isReady: Bool) -> some View {
         HStack(spacing: 8) {
             Spacer()
             Button(back, action: goBack)
