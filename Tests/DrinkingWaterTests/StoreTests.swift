@@ -95,8 +95,41 @@ struct StoreTests {
         store.remove(glass())
         store.add(ml: 300)
         store.setGoal(2_000)
+        store.skipGoal()
+        #expect(store.step(on: .now) == .done) // 안내를 띄우지 않는다
+        #expect(defaults.object(forKey: "goalSkipped") == nil)
         #expect(defaults.data(forKey: key) == broken)
         for other in ["cups", "goals", "entries"] where other != key { #expect(defaults.object(forKey: other) == nil) }
+    }
+
+    // MARK: 첫 실행
+
+    /// 단계를 저장하지 않으므로, 저장된 값이 같으면 앱을 다시 열어도 같은 단계다.
+    @Test func guideFollowsWhatIsSaved() {
+        let today = day("2026-12-25"), defaults = emptyDefaults(), store = Store(defaults: defaults)
+        func step() -> Store.Step {
+            #expect(Store(defaults: defaults).step(on: today) == store.step(on: today))
+            return store.step(on: today)
+        }
+        #expect(step() == .cup)
+        store.save(glass())
+        #expect(step() == .goal)
+        store.setGoal(1_500, from: today)
+        #expect(step() == .water)
+        store.add(ml: 216, at: today)
+        #expect(step() == .done)
+        #expect(store.step(on: day("2026-12-26")) == .done)
+        store.remove(store.cups[0]) // 컵을 다 지워도 기록이 있으면 다시 안내하지 않는다
+        #expect(step() == .done)
+    }
+
+    @Test func skippedGoalSurvivesRestart() {
+        let today = day("2026-12-25"), defaults = emptyDefaults(), store = Store(defaults: defaults)
+        store.save(glass())
+        store.skipGoal()
+        #expect(store.step(on: today) == .water)
+        #expect(Store(defaults: defaults).step(on: today) == .water)
+        #expect(Store(defaults: defaults).goals.isEmpty)
     }
 
     // MARK: 컵

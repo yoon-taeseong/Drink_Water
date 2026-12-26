@@ -127,4 +127,29 @@ struct DotTests {
         #expect(first < middle && middle < last)
         #expect(last > renderer.rows * 85 / 100)
     }
+
+    // MARK: 첫 실행
+
+    /// 시연은 열 때마다 처음부터 시작하고 13초마다 되풀이한다. 설명은 그림과 같은 시각을 읽는다.
+    @Test func demoStartsOverAndLoops() {
+        let renderer = DotRenderer(), size = CGSize(width: 688, height: 178)
+        var time = 0.0
+        func play(_ scene: DotRenderer.Scene, for seconds: Double, still: Bool = false) -> String {
+            for _ in 0..<Int((seconds * 10).rounded()) {
+                time += 0.1
+                _ = renderer.frame(scene, weight: 0, size: size, scale: 1, palette: .color, at: Date(timeIntervalSinceReferenceDate: time), still: still)
+            }
+            return renderer.demoLine
+        }
+        let demo = DotRenderer.Scene.demo(still: false)
+        #expect(play(demo, for: 2) == "손가락 하나를 대고")
+        #expect(play(demo, for: 1) == "그대로 둔 채 컵을 올리면")
+        #expect(play(demo, for: 5) == "목표를 정하면 마신 만큼 어항에 물이 찹니다")
+        #expect(play(demo, for: 5, still: true) == "목표를 정하면 마신 만큼 어항에 물이 찹니다") // 창이 뒤에 있는 동안 그 장면에 멈춘다
+        #expect(play(demo, for: 6) == "손가락 하나를 대고")
+        _ = play(demo, for: 5)
+        _ = play(.mine(Cup(name: "유리컵", color: "sky", icon: "glass", weight: 0)), for: 0.1)
+        #expect(play(demo, for: 1) == "손가락 하나를 대고")
+        #expect(play(.demo(still: true), for: 0.1, still: true) == "컵 무게를 빼고 물만 셉니다")
+    }
 }

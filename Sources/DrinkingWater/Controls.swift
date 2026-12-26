@@ -12,13 +12,15 @@ struct KeyButton: ButtonStyle {
         let kind: Kind
         let configuration: Configuration
         @Environment(\.palette) private var palette
+        @Environment(\.isEnabled) private var isEnabled
         @State private var hovering = false
 
         var body: some View {
             let depth: CGFloat = kind == .small ? 1 : 2, pressed = configuration.isPressed, isPrimary = kind == .primary || kind == .wide
+            let isOff = !isEnabled && kind != .wide // 팝오버는 끈 버튼을 스스로 흐리게 한다
             configuration.label
                 .font(.system(size: 13, weight: kind == .small ? .regular : .semibold))
-                .foregroundStyle(isPrimary ? palette.buttonText : palette.text)
+                .foregroundStyle(isOff ? palette.secondaryText : isPrimary ? palette.buttonText : palette.text)
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, kind == .small ? 10 : kind == .wide ? 6 : 15)
@@ -26,10 +28,10 @@ struct KeyButton: ButtonStyle {
                 .frame(height: kind == .small ? 26 : kind == .wide ? 36 : 32)
                 .background {
                     RoundedRectangle(cornerRadius: kind == .small ? 7 : 8)
-                        .fill((isPrimary ? palette.primary : hovering ? palette.white : palette.panel)
-                            .shadow(.inner(color: .white.opacity(isPrimary ? 0.2 : 1), radius: 0, y: 1)))
-                        .brightness(isPrimary && hovering ? 0.06 : 0)
-                        .shadow(color: .black.opacity(pressed ? 0 : isPrimary ? 0.27 : 0.15), radius: 0, y: depth)
+                        .fill((isOff ? palette.dialogFill : isPrimary ? palette.primary : hovering ? palette.white : palette.panel)
+                            .shadow(.inner(color: .white.opacity(isOff ? 0 : isPrimary ? 0.2 : 1), radius: 0, y: 1)))
+                        .brightness(isPrimary && hovering && !isOff ? 0.06 : 0)
+                        .shadow(color: .black.opacity(pressed || isOff ? 0 : isPrimary ? 0.27 : 0.15), radius: 0, y: depth)
                 }
                 .offset(y: pressed ? depth : 0)
                 .animation(.linear(duration: 0.08), value: pressed)
@@ -84,6 +86,24 @@ extension View {
                 if (0..<count).contains(index + step) { pick(index + step) }
                 return .handled
             }
+    }
+}
+
+/// 처음 나타날 때 옆이나 위아래에서 들어온다. isOn이 거짓이거나 "동작 줄이기"에서는 바로 보인다.
+struct Arrive: ViewModifier {
+    let isOn: Bool
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+    let animation: Animation
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var arrived = false
+
+    func body(content: Content) -> some View {
+        let isWaiting = isOn && !arrived && !reduceMotion
+        content
+            .offset(x: isWaiting ? x : 0, y: isWaiting ? y : 0)
+            .opacity(isWaiting ? 0 : 1)
+            .onAppear { withAnimation(animation) { arrived = true } }
     }
 }
 

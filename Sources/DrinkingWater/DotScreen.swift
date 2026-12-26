@@ -15,15 +15,18 @@ struct DotScreen: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let size = geometry.size
+            let size = geometry.size, isStill = reduceMotion || scene == .demo(still: true)
             // "동작 줄이기"에서는 한 장면만 그리되, 재는 동안의 무게는 천천히 바꿔 준다.
-            TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30, paused: isPaused || reduceMotion && !isWeighing)) { timeline in
+            TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30, paused: isPaused || isStill && !isWeighing)) { timeline in
                 if let image = renderer.frame(
                     scene, weight: weight(), size: size, scale: scale, space: window()?.screen?.colorSpace?.cgColorSpace,
-                    palette: palette, at: timeline.date, still: isPaused || reduceMotion
+                    palette: palette, at: timeline.date, still: isPaused || isStill
                 ) {
-                    Image(decorative: image, scale: scale)
-                        .offset(x: inset(size.width).rounded(.down), y: inset(size.height).rounded(.down))
+                    ZStack(alignment: .topLeading) {
+                        Image(decorative: image, scale: scale)
+                            .offset(x: inset(size.width).rounded(.down), y: inset(size.height).rounded(.down))
+                        if case .demo = scene { example(renderer.demoLine) }
+                    }
                 }
             }
             if case .tank(_, _, let goal?) = scene {
@@ -47,6 +50,16 @@ struct DotScreen: View {
         .clipShape(.rect(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isImage)
+    }
+
+    /// 시연의 숫자를 실제 기록으로 읽지 않게 늘 "예시"를 붙인다.
+    private func example(_ text: String) -> some View {
+        HStack(spacing: 7) {
+            Text("예시").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.screen)
+                .padding(.horizontal, 6).frame(height: 18).background(palette.text, in: .rect(cornerRadius: 5))
+            Text(text).font(.system(size: 12)).foregroundStyle(palette.text)
+        }
+        .offset(x: 14, y: 10)
     }
 
     private var isWeighing: Bool { if case .cup = scene { true } else { false } }

@@ -13,7 +13,8 @@ struct Fish {
     struct Pose {
         /// 길의 왼쪽 끝 0에서 오른쪽 끝 1
         let x: Double
-        private let phase: Double
+        /// nil이면 돌지 않고 계속 왼쪽을 본다.
+        private let phase: Double?
         private let swim: Double
         fileprivate let beat: Double
         fileprivate let swing: Double
@@ -35,8 +36,14 @@ struct Fish {
             swing = 0.34 + 0.26 * (1 - ease(min(v, abs(swim + turn / 2 - v)) / 1.3))
         }
 
+        /// 계속 왼쪽을 보는 자세. 첫 실행의 시연에서 쓴다.
+        init(leftAt time: Double) {
+            (x, phase, swim, beat, swing) = (0, nil, 0, time * 6.2, 0.4)
+        }
+
         /// lag초 전의 머리 방향
         fileprivate func yaw(_ lag: Double) -> Double {
+            guard let phase else { return .pi }
             let half = swim + Self.turn
             var w = (phase - lag).truncatingRemainder(dividingBy: 2 * half)
             if w < 0 { w += 2 * half }
