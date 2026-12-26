@@ -16,15 +16,15 @@ Register your empty cup once. After that, put the cup on the trackpad each time 
 
 ## Install
 
-1. Download the `.dmg` file from [Releases](https://github.com/yoon-taeseong/Drinking_Water/releases) and open it.
+1. Download the `.dmg` file from [Releases](https://github.com/yoon-taeseong/Drink_Water/releases) and open it.
 2. Drag "Drinking Water" to the "Applications" folder and open it from there.
 3. The app isn't notarized by Apple, so macOS blocks it the first time. Go to System Settings > Privacy & Security and click "Open Anyway".
 
 You can also build it yourself. You need Swift 6 or later, which comes with Xcode.
 
 ```bash
-git clone https://github.com/yoon-taeseong/Drinking_Water.git
-cd Drinking_Water
+git clone https://github.com/yoon-taeseong/Drink_Water.git
+cd Drink_Water
 scripts/build-app.sh
 open "dist/Drinking Water.app"
 ```

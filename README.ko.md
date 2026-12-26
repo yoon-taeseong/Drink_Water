@@ -16,15 +16,15 @@
 
 ## 설치와 실행
 
-1. [Releases](https://github.com/yoon-taeseong/Drinking_Water/releases)에서 `.dmg` 파일을 받아 엽니다.
+1. [Releases](https://github.com/yoon-taeseong/Drink_Water/releases)에서 `.dmg` 파일을 받아 엽니다.
 2. "Drinking Water"를 "Applications" 폴더로 끌어다 놓고, 거기서 실행합니다.
 3. Apple의 확인을 받지 않은 앱이라 처음에는 macOS가 막습니다. 시스템 설정 > 개인정보 보호 및 보안에서 "그래도 열기"를 누릅니다.
 
 직접 빌드할 수도 있습니다. Swift 6 이상(Xcode에 포함)이 필요합니다.
 
 ```bash
-git clone https://github.com/yoon-taeseong/Drinking_Water.git
-cd Drinking_Water
+git clone https://github.com/yoon-taeseong/Drink_Water.git
+cd Drink_Water
 scripts/build-app.sh
 open "dist/Drinking Water.app"
 ```
