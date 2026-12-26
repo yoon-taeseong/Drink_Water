@@ -1,6 +1,42 @@
 import Foundation
 import Observation
 
+/// 날짜 계산은 모두 이 달력으로 한다. 달력은 늘 일요일부터 시작한다.
+enum Days {
+    static let locale = Locale(identifier: "ko_KR")
+
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        calendar.firstWeekday = 1
+        return calendar
+    }
+
+    /// "2026-12-25". 시간대가 바뀌어도 목표가 다른 날로 옮겨 가지 않게 글자로 저장한다.
+    static func key(_ day: Date) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: day)
+        return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
+    }
+
+    static func month(_ day: Date) -> Date {
+        calendar.dateInterval(of: .month, for: day)!.start
+    }
+
+    static func adding(_ value: Int, _ unit: Calendar.Component, to day: Date) -> Date {
+        calendar.date(byAdding: unit, value: value, to: day)!
+    }
+}
+
+struct Cup: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var name: String
+    /// `CupColor`와 `CupIcon`의 id
+    var color: String
+    var icon: String
+    /// 빈 컵의 무게(g)
+    var weight: Double
+}
+
 @MainActor
 @Observable
 final class Store {
@@ -9,35 +45,120 @@ final class Store {
         let ml: Double
     }
 
+    /// 그날부터 적용하는 하루 목표
+    struct Goal: Codable, Equatable {
+        let day: String
+        let ml: Int
+    }
+
     /// 이보다 적으면 잘못 잰 것으로 본다.
     static let minWater = 15.0
+    static let goalRange = 100...9_900
 
     private let defaults: UserDefaults
-
-    var cupWeight: Double? {
-        didSet { defaults.set(cupWeight, forKey: "cupWeight") }
-    }
     private(set) var entries: [Entry]
+    private(set) var cups: [Cup]
+    private(set) var goals: [Goal]
+    private var selectedID: String?
+    /// 저장된 값을 읽지 못했다. 덮어써서 잃지 않도록 이때는 아무것도 저장하지 않는다.
+    let unreadable: Bool
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        cupWeight = defaults.object(forKey: "cupWeight") as? Double
-        entries = defaults.data(forKey: "entries")
-            .flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+        var failed = false
+        func load<T: Decodable>(_ key: String) -> [T]? {
+            guard let object = defaults.object(forKey: key) else { return nil }
+            if let data = object as? Data, let list = try? JSONDecoder().decode([T].self, from: data) { return list }
+            failed = true
+            return nil
+        }
+        entries = load("entries") ?? []
+        goals = load("goals") ?? []
+        let savedCups: [Cup]? = load("cups")
+        cups = savedCups ?? []
+        selectedID = defaults.string(forKey: "selectedCup")
+        unreadable = failed
+
+        // 첫 버전은 컵 무게 하나만 저장했다. 첫 컵으로 옮기고, 예전 값은 그대로 둔다.
+        if !failed, savedCups == nil, let weight = defaults.object(forKey: "cupWeight") as? Double {
+            cups = [Cup(name: "유리컵", color: CupColor.initial(0), icon: CupIcon.all[0].id, weight: weight)]
+            write(cups, "cups")
+        }
     }
+
+    private func write<T: Encodable>(_ list: [T], _ key: String) {
+        guard !unreadable, let data = try? JSONEncoder().encode(list) else { return }
+        defaults.set(data, forKey: key)
+    }
+
+    // MARK: 컵
+
+    var cup: Cup? { cups.first { $0.id.uuidString == selectedID } ?? cups.first }
+
+    func select(_ cup: Cup) {
+        selectedID = cup.id.uuidString
+        if !unreadable { defaults.set(selectedID, forKey: "selectedCup") }
+    }
+
+    /// 새 컵이면 더하고 고른다. 있던 컵이면 고친다.
+    func save(_ cup: Cup) {
+        if let index = cups.firstIndex(where: { $0.id == cup.id }) {
+            cups[index] = cup
+        } else {
+            cups.append(cup)
+            select(cup)
+        }
+        write(cups, "cups")
+    }
+
+    // MARK: 기록
 
     /// 떠온 물(ml). 컵이 없거나 물이 너무 적으면 nil.
     func water(fromTotal weight: Double) -> Double? {
-        guard let cupWeight, weight - cupWeight >= Self.minWater else { return nil }
-        return weight - cupWeight
+        guard let cup, weight - cup.weight >= Self.minWater else { return nil }
+        return weight - cup.weight
     }
 
     func add(ml: Double, at date: Date = .now) {
         entries.append(Entry(date: date, ml: ml))
-        defaults.set(try? JSONEncoder().encode(entries), forKey: "entries")
+        write(entries, "entries")
     }
 
     func entries(on day: Date) -> [Entry] {
-        entries.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }
+        let span = Days.calendar.dateInterval(of: .day, for: day)!
+        return entries.filter { $0.date >= span.start && $0.date < span.end }
+    }
+
+    /// 화면에 보이는 합계와 목표를 채웠는지의 판단이 어긋나지 않게 반올림한 값 하나만 쓴다.
+    func total(on day: Date, adding extra: Double = 0) -> Int {
+        Int(entries(on: day).reduce(extra) { $0 + $1.ml }.rounded())
+    }
+
+    /// 달력에서 볼 수 있는 달: 기록이 시작된 달부터 이번 달까지
+    func months(until today: Date) -> ClosedRange<Date> {
+        let last = Days.month(today)
+        return min(entries.map(\.date).min().map(Days.month) ?? last, last)...last
+    }
+
+    // MARK: 하루 목표
+
+    /// 그날의 목표(ml). 정하기 전이면 nil.
+    func goal(on day: Date) -> Int? {
+        let key = Days.key(day)
+        return goals.filter { $0.day <= key }.max { $0.day < $1.day }?.ml
+    }
+
+    /// 그날부터 적용한다. 범위를 벗어난 값은 저장하지 않는다.
+    func setGoal(_ ml: Int, from day: Date = .now) {
+        guard Self.goalRange.contains(ml) else { return }
+        let key = Days.key(day)
+        goals.removeAll { $0.day == key }
+        goals.append(Goal(day: key, ml: ml))
+        write(goals, "goals")
+    }
+
+    /// 목표를 채운 만큼. 1이면 다 채웠고, 목표가 없으면 0이다.
+    func share(on day: Date) -> Double {
+        goal(on: day).map { Double(total(on: day)) / Double($0) } ?? 0
     }
 }

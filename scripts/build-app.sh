@@ -11,7 +11,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resources"
 cp "$bin/DrinkingWater" "$app/Contents/MacOS/"
 cp -R "$bin/OpenMultitouchSupportXCF.framework" "$app/Contents/Frameworks/"
-cp LICENSE THIRD_PARTY_LICENSES.md "$app/Contents/Resources/"
+cp LICENSE THIRD_PARTY_LICENSES.md design/icon/cup/AppIcon.icns "$app/Contents/Resources/"
 install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/DrinkingWater"
 
 # 기록은 번들 ID별로 저장된다. 바꾸면 기존 기록이 보이지 않는다.
@@ -23,6 +23,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIdentifier</key><string>io.github.yoon-taeseong.DrinkingWater</string>
     <key>CFBundleName</key><string>Drinking Water</string>
     <key>CFBundleExecutable</key><string>DrinkingWater</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundleVersion</key><string>1</string>

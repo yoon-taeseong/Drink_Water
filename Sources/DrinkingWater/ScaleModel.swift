@@ -6,8 +6,10 @@ import OpenMultitouchSupport
 @MainActor
 @Observable
 final class ScaleModel {
-    private(set) var weighing: Weighing?
-    private(set) var liveWeight: Float = 0
+    /// 단계가 바뀔 때만 바뀐다. 터치마다 바뀌는 값은 화면 전체를 다시 그리지 않도록 관찰하지 않는다.
+    private(set) var phase: Weighing.Phase?
+    @ObservationIgnored private var weighing: Weighing?
+    @ObservationIgnored private(set) var liveWeight: Float = 0
     private(set) var trackpadMissing = false
 
     @ObservationIgnored private var fingerID: Int32?
@@ -26,6 +28,7 @@ final class ScaleModel {
         fingerID = nil
         liveWeight = 0
         weighing = Weighing(at: now)
+        phase = .finger
 
         let stream = manager.touchDataStream
         manager.startListening()
@@ -45,6 +48,7 @@ final class ScaleModel {
     func cancel() {
         stop()
         weighing = nil
+        phase = nil
     }
 
     private func stop() {
@@ -71,6 +75,7 @@ final class ScaleModel {
         change(&next, now)
         weighing = next
         guard next.phase != before else { return }
+        phase = next.phase
         switch next.phase {
         case .finger: break
         case .cup: NSSound(named: "Tink")?.play()
