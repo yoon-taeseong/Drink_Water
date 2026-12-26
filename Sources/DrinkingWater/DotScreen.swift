@@ -7,6 +7,7 @@ struct DotScreen: View {
     /// 재는 동안의 무게. 터치마다 바뀌므로 그릴 때만 읽는다.
     let weight: () -> Double
     let isPaused: Bool
+    let window: () -> NSWindow?
 
     @Environment(\.palette) private var palette
     @Environment(\.displayScale) private var scale
@@ -18,7 +19,8 @@ struct DotScreen: View {
             // "동작 줄이기"에서는 한 장면만 그리되, 재는 동안의 무게는 천천히 바꿔 준다.
             TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30, paused: isPaused || reduceMotion && !isWeighing)) { timeline in
                 if let image = renderer.frame(
-                    scene, weight: weight(), size: size, scale: scale, palette: palette, at: timeline.date, still: isPaused || reduceMotion
+                    scene, weight: weight(), size: size, scale: scale, space: window()?.screen?.colorSpace?.cgColorSpace,
+                    palette: palette, at: timeline.date, still: isPaused || reduceMotion
                 ) {
                     Image(decorative: image, scale: scale)
                         .offset(x: inset(size.width).rounded(.down), y: inset(size.height).rounded(.down))

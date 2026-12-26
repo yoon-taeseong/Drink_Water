@@ -6,7 +6,7 @@ struct PopoverView: View {
     let scale: ScaleModel
     let popover: NSPopover
 
-    @State private var dots = DotRenderer(space: NSScreen.main?.colorSpace?.cgColorSpace, pitch: Style.popoverDotPitch)
+    @State private var dots = DotRenderer(pitch: Style.popoverDotPitch)
     @State private var newEntry: Date?
     @State private var isDark = false
     @State private var monitor: Any?
@@ -138,7 +138,7 @@ struct PopoverView: View {
     }
 
     private func screen(_ scene: DotRenderer.Scene, height: CGFloat) -> some View {
-        DotScreen(renderer: dots, scene: scene, weight: { Double(scale.liveWeight) }, isPaused: false)
+        DotScreen(renderer: dots, scene: scene, weight: { Double(scale.liveWeight) }, isPaused: false, window: { window })
             .frame(height: height)
             .accessibilityHidden(true)
     }

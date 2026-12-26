@@ -24,21 +24,19 @@ final class DotRenderer {
     private(set) var rows = 0
     private(set) var small: CGContext!
     private var output: CGContext!
+    /// 마지막으로 내보낸 그림
+    private var image: CGImage?
     private var masks: [[UInt32]] = []
     private var side = 0
     /// 점마다 지금 크기. 목표 크기로 부드럽게 따라간다.
     private var sizes: [Double] = []
     /// 점마다 마지막으로 찍은 색과 크기. 그대로인 점은 다시 찍지 않는다.
     private var stamped: [UInt32] = []
-    private let space: CGColorSpace
+    private var space = CGColorSpace(name: CGColorSpace.sRGB)!
     /// 점 사이의 간격(pt)
     let pitch: CGFloat
 
-    /// space가 화면의 색 공간이면 맥이 그림을 매번 변환하지 않아도 된다.
-    init(space: CGColorSpace? = nil, pitch: CGFloat = Style.dotPitch) {
-        self.space = space ?? CGColorSpace(name: CGColorSpace.sRGB)!
-        self.pitch = pitch
-    }
+    init(pitch: CGFloat = Style.dotPitch) { self.pitch = pitch }
 
     /// 양 끝에 한 칸씩 남기고 들어가는 점의 수
     func count(_ length: CGFloat) -> Int { Int((length - pitch * 2) / pitch) }
@@ -60,8 +58,11 @@ final class DotRenderer {
     }
 
     /// 지금 모습을 그린다. still이면 움직이지 않는 한 장면이다.
-    func frame(_ scene: Scene, weight: Double, size: CGSize, scale: CGFloat, palette: Palette, at date: Date, still: Bool) -> CGImage? {
-        prepare(columns: count(size.width), rows: count(size.height), side: Int(pitch * scale))
+    /// space는 창이 놓인 화면의 색 공간이다. 다르면 맥이 그림을 매번 변환하느라 CPU를 훨씬 더 쓴다.
+    func frame(
+        _ scene: Scene, weight: Double, size: CGSize, scale: CGFloat, space: CGColorSpace? = nil, palette: Palette, at date: Date, still: Bool
+    ) -> CGImage? {
+        prepare(columns: count(size.width), rows: count(size.height), side: Int(pitch * scale), space: space ?? self.space)
         guard columns > 0, rows > 0 else { return nil }
         let step = still ? 0 : min(0.1, max(0, date.timeIntervalSince(lastDate ?? date)))
         lastDate = date
@@ -82,8 +83,9 @@ final class DotRenderer {
         case .result(let text, let added): drawMeter(text, added, palette, step, still)
         }
         // 화면이 다시 그려졌을 뿐 시간이 흐르지 않았으면 점 크기를 그대로 둔다.
-        compose(palette, goalLine, follow: still ? 1 : 1 - pow(0.5, step * 60))
-        return output.makeImage()
+        // 바뀐 점이 없으면 같은 그림을 돌려준다. 새 그림을 넘기면 내용이 같아도 화면이 다시 복사한다.
+        if compose(palette, goalLine, follow: still ? 1 : 1 - pow(0.5, step * 60)) { image = output.makeImage() }
+        return image
     }
 
     private func change(to next: Scene) {
@@ -105,9 +107,9 @@ final class DotRenderer {
         rain = []
     }
 
-    private func prepare(columns: Int, rows: Int, side: Int) {
-        guard columns != self.columns || rows != self.rows || side != self.side else { return }
-        (self.columns, self.rows, self.side) = (columns, rows, side)
+    private func prepare(columns: Int, rows: Int, side: Int, space: CGColorSpace) {
+        guard columns != self.columns || rows != self.rows || side != self.side || space != self.space else { return }
+        (self.columns, self.rows, self.side, self.space) = (columns, rows, side, space)
         guard columns > 0, rows > 0, side > 0 else { return }
         func context(_ width: Int, _ height: Int, _ format: UInt32) -> CGContext {
             CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: format)!
@@ -347,7 +349,8 @@ final class DotRenderer {
 
     // MARK: 점으로 옮기기
 
-    private func compose(_ palette: Palette, _ goalLine: (row: Int, from: Double)?, follow: Double) {
+    /// 바뀐 점이 있으면 true를 돌려준다.
+    private func compose(_ palette: Palette, _ goalLine: (row: Int, from: Double)?, follow: Double) -> Bool {
         let source = small.data!.assumingMemoryBound(to: UInt8.self), target = output.data!.assumingMemoryBound(to: UInt32.self)
         let width = columns * side, side = side
         func pack(_ rgb: SIMD3<Double>) -> UInt32 {
@@ -357,6 +360,7 @@ final class DotRenderer {
         let white = pack(SIMD3(repeating: 1)), ink = pack(palette.text.rgb + (palette.screen.rgb - palette.text.rgb) * 0.25), off = pack(palette.dotOff.rgb)
         // 점마다 도는 안쪽에서는 클로저를 쓰지 않는다. 부를 때마다 메인 스레드인지 검사해 두 배로 느려진다.
         let lineRow = goalLine?.row ?? -1, lineStart = goalLine?.from ?? 0
+        var isChanged = false
         for row in 0..<rows {
             for column in 0..<columns {
                 let index = row * columns + column, pixel = source + index * 4, opaque = UInt32(pixel[3])
@@ -373,6 +377,7 @@ final class DotRenderer {
                 let step = Int(min(1, size * 1.15) * 32), stamp = color << 6 | UInt32(step)
                 guard stamped[index] != stamp else { continue }
                 stamped[index] = stamp
+                isChanged = true
                 let mask = masks[step], red = color >> 16, green = color >> 8 & 255, blue = color & 255
                 var out = target + row * side * width + column * side
                 for y in 0..<side {
@@ -384,5 +389,6 @@ final class DotRenderer {
                 }
             }
         }
+        return isChanged
     }
 }
