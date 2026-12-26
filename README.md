@@ -4,9 +4,19 @@ English | [한국어](README.ko.md)
 
 A macOS app that weighs your cup on the MacBook trackpad and keeps track of how much water you drink each day.
 
-![The app window. A fish tank drawn in dots shows 1,260ml for today, with a goldfish swimming in it. Below are the cups, today's records, and a calendar.](docs/home-en.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home-en-mono.png">
+  <img src="docs/home-en.png" alt="The app window. A fish tank drawn in dots shows 1,260ml for today, with a goldfish swimming in it. Below are the cups, today's records, and a calendar.">
+</picture>
 
 Register your empty cup once. After that, put the cup on the trackpad each time you refill it, and the app adds `measured weight - cup weight` to today's total. If you set a daily goal, the tank fills up as you drink.
+
+You don't have to open the app window. Click the cup icon in the menu bar to see today's water and weigh your cup right there. When you reach your goal, a goldfish appears in the icon.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/popover-en-mono.png">
+  <img src="docs/popover-en.png" alt="Two menu bar windows. On the left, 1,260ml so far with 740ml to go. On the right, the goal is reached at 2,040ml and the cup icon in the menu bar has a goldfish in it.">
+</picture>
 
 ## What you need
 
@@ -73,6 +83,8 @@ The weight of the cup can press the trackpad and click. While weighing, keep the
 ### Dark Mode
 
 - When your Mac is in Dark Mode, the app turns black and white. The background stays light gray. Cup colors look gray too, but the colors you picked are kept.
+
+![The app window in black and white](docs/home-en-mono.png)
 
 ## Where your data is stored
 
