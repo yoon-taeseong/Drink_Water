@@ -20,7 +20,7 @@ You don't have to open the app window. Click the cup icon in the menu bar to see
 
 ## What you need
 
-- An Apple silicon MacBook with a Force Touch trackpad (only tested on a 13-inch MacBook Air M4)
+- An Apple silicon MacBook with a Force Touch trackpad
 - macOS 14 or later
 - A cup that isn't metal and weighs more than 30g, such as a glass
 
