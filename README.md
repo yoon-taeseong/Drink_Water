@@ -1,24 +1,26 @@
 # Drink Water
 
-맥북 트랙패드로 물컵의 무게를 재서 하루에 마신 물의 양을 기록하는 macOS 앱입니다.
+English | [한국어](README.ko.md)
 
-![앱 화면. 점으로 그린 어항에 오늘 마신 물 1,260ml가 크게 보이고 금붕어가 헤엄친다. 아래에는 컵 목록, 오늘 기록, 달력이 있다.](docs/home.png)
+A macOS app that weighs your cup on the MacBook trackpad and keeps track of how much water you drink each day.
 
-빈 컵을 한 번 등록해 두고, 물을 새로 떠올 때마다 컵을 트랙패드에 올리면 `측정값 - 컵 무게`가 오늘 섭취량에 더해집니다. 하루 목표를 정하면 마신 만큼 점으로 그린 어항에 물이 차오릅니다.
+![The app window. A fish tank drawn in dots shows 1,260ml for today, with a goldfish swimming in it. Below are the cups, today's records, and a calendar.](docs/home-en.png)
 
-## 필요한 것
+Register your empty cup once. After that, put the cup on the trackpad each time you refill it, and the app adds `measured weight - cup weight` to today's total. If you set a daily goal, the tank fills up as you drink.
 
-- Force Touch 트랙패드가 있는 Apple 칩 맥북 (MacBook Air M4 13인치에서만 확인했습니다)
-- macOS 14 이상
-- 유리컵처럼 금속이 아니고 30g보다 무거운 컵
+## What you need
 
-## 설치와 실행
+- An Apple silicon MacBook with a Force Touch trackpad (only tested on a 13-inch MacBook Air M4)
+- macOS 14 or later
+- A cup that isn't metal and weighs more than 30g, such as a glass
 
-1. [Releases](https://github.com/yoon-taeseong/Drinking_Water/releases)에서 `.dmg` 파일을 받아 엽니다.
-2. "Drinking Water"를 "Applications" 폴더로 끌어다 놓고, 거기서 실행합니다.
-3. Apple의 확인을 받지 않은 앱이라 처음에는 macOS가 막습니다. 시스템 설정 > 개인정보 보호 및 보안에서 "그래도 열기"를 누릅니다.
+## Install
 
-직접 빌드할 수도 있습니다. Swift 6 이상(Xcode에 포함)이 필요합니다.
+1. Download the `.dmg` file from [Releases](https://github.com/yoon-taeseong/Drinking_Water/releases) and open it.
+2. Drag "Drinking Water" to the "Applications" folder and open it from there.
+3. The app isn't notarized by Apple, so macOS blocks it the first time. Go to System Settings > Privacy & Security and click "Open Anyway".
+
+You can also build it yourself. You need Swift 6 or later, which comes with Xcode.
 
 ```bash
 git clone https://github.com/yoon-taeseong/Drinking_Water.git
@@ -27,80 +29,86 @@ scripts/build-app.sh
 open "dist/Drinking Water.app"
 ```
 
-## 사용법
+## How to use it
 
-처음 열면 앱이 아래 순서를 안내합니다. 중간에 앱을 꺼도 하던 단계에서 이어집니다.
+The app walks you through these steps the first time. If you quit halfway, it picks up where you left off.
 
-1. Space를 누릅니다. 처음에는 **빈 컵**을 등록하고, 그다음부터는 물을 새로 떠올 때마다 물이 담긴 컵을 잽니다.
-2. 트랙패드를 비우고 손가락 하나를 가볍게 댑니다.
-3. 소리가 나면 손가락은 그대로 둔 채 컵을 올리고, 컵에서 손을 뗍니다.
-4. 다시 소리가 나면 컵과 손가락을 치웁니다. 결과를 확인하고 Enter로 저장합니다. Space는 다시 재기, Esc는 취소입니다.
+1. Press Space. The first time, you weigh your **empty cup**. After that, weigh the cup with water in it each time you refill it.
+2. Clear the trackpad and rest one finger on it lightly.
+3. When you hear a sound, keep that finger where it is, put the cup on the trackpad, and let go of the cup.
+4. When you hear another sound, take the cup and your finger away. Check the result and press Enter to save it. Space weighs again, and Esc cancels.
 
-컵 무게로 클릭이 눌릴 수 있으니 재는 동안 커서는 앱 창(메뉴 막대에서 잴 때는 메뉴 막대에서 열린 창) 위에 두세요. 물이 노트북에 닿지 않게 컵 바닥을 닦고 올리세요.
+The weight of the cup can press the trackpad and click. While weighing, keep the pointer over the app window, or over the menu bar window if you started there. Wipe the bottom of the cup first so that no water gets on your MacBook.
 
-### 컵 여러 개
+### More than one cup
 
-- "컵 추가"로 컵을 더 등록합니다. 불이 켜진 컵이 지금 고른 컵이고, Space를 누르면 그 컵으로 잽니다.
-- 숫자 키 1~9를 누르면 그 번호의 컵을 고르고 바로 잽니다.
-- 컵을 두 번 누르거나 오른쪽 클릭하면 이름, 색상, 아이콘을 바꿀 수 있습니다.
-- 컵 정보 창 왼쪽 아래의 "삭제"나 오른쪽 클릭 메뉴로 컵을 지웁니다. 마신 물 기록은 그대로 남습니다.
+- Click "Add cup" to register another cup. The cup with the light on is the selected one, and Space weighs with that cup.
+- Press 1 to 9 to select the cup with that number and start weighing right away.
+- Double-click or right-click a cup to change its name, color, or icon.
+- Delete a cup with "Delete" at the bottom left of its info window, or from the right-click menu. Your water records stay.
 
-### 하루 목표
+### Daily goal
 
-- "목표 정하기"에서 정합니다. 정하지 않아도 기록은 됩니다.
-- 100ml부터 9,900ml까지 정할 수 있고, 정한 날부터 적용합니다. 지난날은 그날의 목표로 남습니다.
-- 목표를 채우면 물이 숫자 위까지 차오르고 물고기가 세 마리가 됩니다.
+- Click "Set goal" to set one. The app also works without a goal.
+- A goal can be from 100ml to 9,900ml. It applies from the day you set it, and past days keep the goal they had.
+- When you reach your goal, the water rises above the number and there are three fish.
 
-### 지난 기록
+### Past days
 
-- 작은 달력을 누르면 큰 달력이 열립니다. 날짜를 고르면 그날의 어항과 기록을 봅니다.
-- 지난날을 보다가 재도 물은 오늘 기록에 저장됩니다.
+- Click the small calendar to open the large one. Pick a date to see that day's tank and records.
+- If you weigh water while looking at a past day, it is still saved to today.
 
-### 메뉴 막대
+### Menu bar
 
-- 메뉴 막대의 컵 아이콘에 목표를 채운 만큼 물이 찹니다. 목표를 채우면 컵 안에 금붕어가 나타납니다.
-- 아이콘을 누르면 오늘 기록이 열립니다. 여기서도 컵을 고르고 Space나 숫자 키로 바로 잴 수 있습니다.
-- 재는 동안에는 바깥을 눌러도 닫히지 않습니다. 키가 먹지 않으면 열린 창을 한 번 누르세요.
-- 앱 창을 닫아도 앱은 메뉴 막대에 남습니다. 끝내려면 ⌘Q나 "종료"를 누르세요.
+- The cup icon in the menu bar fills up as you get closer to your goal. When you reach it, a goldfish appears in the cup.
+- Click the icon to see today's records. You can also pick a cup there and weigh it with Space or a number key.
+- While weighing, the window stays open even if you click outside it. If the keys don't respond, click the window once.
+- Closing the app window leaves the app running in the menu bar. To quit, press ⌘Q or click "Quit".
 
-### 다크 모드
+### Language
 
-- 맥을 다크 모드로 쓰면 앱이 흑백으로 바뀝니다. 바탕은 어두워지지 않고 밝은 회색입니다. 컵 색상도 회색으로 보이지만 고른 색은 그대로 저장됩니다.
+- The app follows your Mac's language. It is in Korean on a Mac set to Korean, and in English everywhere else.
+- To change only this app, go to System Settings > General > Language & Region > Applications, add "Drinking Water", and choose a language.
 
-## 기록이 저장되는 곳
+### Dark Mode
 
-컵, 기록, 목표는 사용하는 맥에만 저장되고 밖으로 보내지 않습니다. 앱을 새로 빌드하거나 지워도 기록은 남습니다. 아래 명령은 앱을 종료한 뒤 실행하세요.
+- When your Mac is in Dark Mode, the app turns black and white. The background stays light gray. Cup colors look gray too, but the colors you picked are kept.
 
-백업하기:
+## Where your data is stored
+
+Your cups, records, and goals are stored only on your Mac and are never sent anywhere. They stay even if you rebuild or delete the app. Quit the app before you run the commands below.
+
+Back up:
 
 ```bash
 defaults export io.github.yoon-taeseong.DrinkingWater ~/Desktop/drinking-water.plist
 ```
 
-백업한 파일로 되돌리기 (지금 기록은 파일의 내용으로 바뀝니다):
+Restore from a backup (this replaces your current records with the ones in the file):
 
 ```bash
 defaults import io.github.yoon-taeseong.DrinkingWater ~/Desktop/drinking-water.plist
 ```
 
-모두 지우기 (되돌릴 수 없습니다):
+Delete everything (this can't be undone):
 
 ```bash
 defaults delete io.github.yoon-taeseong.DrinkingWater
 ```
 
-## 정확도와 한계
+## Accuracy and limits
 
-- 떠온 물은 다 마신 것으로 계산합니다. 물이 남은 컵에 더 채워서 재면 남은 양이 두 번 더해집니다.
-- 스테인리스 같은 금속 컵은 실제보다 훨씬 가볍게 나올 때가 있어 권장하지 않습니다.
-- 저장한 기록을 지우거나 등록한 컵을 다시 재는 기능은 아직 없습니다. 컵을 잘못 쟀다면 지우고 새로 추가하세요.
-- Apple의 비공개 프레임워크를 사용하므로 macOS 업데이트 뒤에 동작하지 않을 수 있습니다.
+- The app assumes you drink everything you pour. If you top up a cup that still has water in it, the leftover water is counted twice.
+- Metal cups, such as stainless steel ones, sometimes read much lighter than they are, so they aren't recommended.
+- Amounts are in milliliters only.
+- You can't delete a saved record or weigh a registered cup again yet. If a cup was weighed wrong, delete it and add it again.
+- The app uses a private Apple framework, so it may stop working after a macOS update.
 
-## 만든 이와 라이선스
+## Credits and license
 
-이 프로젝트는 [MIT 라이선스](LICENSE)입니다. 다음 프로젝트 덕분에 만들 수 있었습니다.
+This project is under the [MIT License](LICENSE). It was made possible by these projects:
 
-- [TrackWeight](https://github.com/KrishKrosh/TrackWeight) (Krish Shah): 트랙패드로 무게를 재는 아이디어와 측정 방식
-- [OpenMultitouchSupport](https://github.com/Kyome22/OpenMultitouchSupport) (Takuto Nakamura): 트랙패드 압력을 읽는 라이브러리. [Krish Shah의 포크](https://github.com/KrishKrosh/OpenMultitouchSupport)를 사용합니다.
+- [TrackWeight](https://github.com/KrishKrosh/TrackWeight) by Krish Shah: the idea of weighing things on a trackpad, and the way to measure
+- [OpenMultitouchSupport](https://github.com/Kyome22/OpenMultitouchSupport) by Takuto Nakamura: the library that reads trackpad pressure. This app uses [Krish Shah's fork](https://github.com/KrishKrosh/OpenMultitouchSupport).
 
-두 프로젝트의 라이선스 전문은 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)에 있습니다.
+The full license texts of both projects are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

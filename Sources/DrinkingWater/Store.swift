@@ -3,7 +3,9 @@ import Observation
 
 /// 날짜 계산은 모두 이 달력으로 한다. 달력은 늘 일요일부터 시작한다.
 enum Days {
-    static let locale = Locale(identifier: "ko_KR")
+    /// 앱이 고른 언어(맥의 언어)를 따른다. 한국어가 아니면 영어다.
+    static let isKorean = Bundle.main.preferredLocalizations.first == "ko"
+    static let locale = Locale(identifier: isKorean ? "ko_KR" : "en_US")
 
     static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -36,11 +38,11 @@ struct Cup: Codable, Equatable, Identifiable {
     /// 빈 컵의 무게(g)
     var weight: Double
 
-    /// "유리컵"이, "텀블러"가. 받침에 맞는 조사를 붙인다. 숫자는 읽는 소리(이, 사, 오, 구)를 따른다.
-    var subject: String {
+    /// "유리컵"이, "텀블러"가. 받침에 맞는 조사. 숫자는 읽는 소리(이, 사, 오, 구)를 따른다. 영어에서는 쓰지 않는다.
+    var particle: String {
         let last = name.unicodeScalars.last?.value ?? 0, isHangul = (0xAC00...0xD7A3).contains(last)
         let endsInVowel = isHangul ? (last - 0xAC00) % 28 == 0 : name.last.map("2459".contains) ?? false
-        return "\"\(name)\"\(endsInVowel ? "가" : "이")"
+        return endsInVowel ? "가" : "이"
     }
 }
 
@@ -91,7 +93,7 @@ final class Store {
 
         // 첫 버전은 컵 무게 하나만 저장했다. 첫 컵으로 옮기고, 예전 값은 그대로 둔다.
         if !failed, savedCups == nil, let weight = defaults.object(forKey: "cupWeight") as? Double {
-            cups = [Cup(name: "유리컵", color: CupColor.initial(0), icon: CupIcon.all[0].id, weight: weight)]
+            cups = [Cup(name: String(localized: "유리컵"), color: CupColor.initial(0), icon: CupIcon.all[0].id, weight: weight)]
             write(cups, "cups")
         }
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 private struct FormFrame<Content: View, Buttons: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     @ViewBuilder let content: Content
     @ViewBuilder let buttons: Buttons
     @Environment(\.palette) private var palette
@@ -43,9 +43,11 @@ private struct FieldBox: ViewModifier {
 /// 컵 정보. 더할 때와 고칠 때 같은 창을 쓴다. 더할 때는 이 창을 닫은 뒤 무게를 잰다.
 struct CupForm: View {
     static let maxName = 12
+    /// "이름:"과 "색상:"의 자리. 영어는 더 길다.
+    static let labelWidth: CGFloat = Days.isKorean ? 44 : 50
 
-    let title: String
-    let action: String
+    let title: LocalizedStringKey
+    let action: LocalizedStringKey
     let submit: (Cup) -> Void
     /// 새 컵이면 nil이다.
     let remove: (() -> Void)?
@@ -66,8 +68,8 @@ struct CupForm: View {
 
     static func newCup(_ cups: [Cup]) -> Cup {
         // 컵을 지운 뒤에도 이름이 겹치지 않게 아직 쓰지 않은 번호를 고른다.
-        let number = ((cups.count + 1)...).first { n in !cups.contains { $0.name == "컵 \(n)" } }!
-        return Cup(name: cups.isEmpty ? "유리컵" : "컵 \(number)", color: CupColor.initial(cups.count), icon: CupIcon.all[0].id, weight: 0)
+        let numbered = ((cups.count + 1)...).lazy.map { String(localized: "컵 \($0)") }.first { name in !cups.contains { $0.name == name } }!
+        return Cup(name: cups.isEmpty ? String(localized: "유리컵") : numbered, color: CupColor.initial(cups.count), icon: CupIcon.all[0].id, weight: 0)
     }
 
     /// 저장할 이름. 비었으면 저장할 수 없다.
@@ -80,7 +82,7 @@ struct CupForm: View {
         FormFrame(title: title) {
             CupNameField(name: $cup.name)
             HStack(alignment: .top, spacing: 0) {
-                Text("색상:").frame(width: 44, height: 24, alignment: .leading).accessibilityHidden(true)
+                Text("색상:").frame(width: Self.labelWidth, height: 24, alignment: .leading).accessibilityHidden(true)
                 CupColors(color: $cup.color).padding(.top, 2)
                 Rectangle().fill(palette.line).frame(width: 1, height: 52).padding(.horizontal, 18)
                 Text("아이콘:").frame(height: 24).accessibilityHidden(true)
@@ -117,7 +119,7 @@ struct CupForm: View {
         }
         .buttonStyle(BareButton())
         .tabStop(radius: 24) { showsIcons.toggle() }
-        .accessibilityLabel("아이콘 고르기, 지금 \(CupIcon.find(cup.icon).name)")
+        .accessibilityLabel("아이콘 고르기, 지금 \(String(localized: CupIcon.find(cup.icon).name))")
         .popover(isPresented: $showsIcons, arrowEdge: .trailing) {
             CupIcons(icon: $cup.icon, columns: 4, gap: 5) { showsIcons = false }
                 .foregroundStyle(palette.text)
@@ -142,7 +144,7 @@ struct CupNameField: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text("이름:").frame(width: 44, alignment: .leading).accessibilityHidden(true)
+            Text("이름:").frame(width: CupForm.labelWidth, alignment: .leading).accessibilityHidden(true)
             TextField("이름", text: $name, prompt: Text(""))
                 .accessibilityLabel("이름")
                 .focused($isFocused)
@@ -171,8 +173,8 @@ struct CupColors: View {
                 }
                 .buttonStyle(BareButton())
                 .focusable(false)
-                .help(item.name)
-                .accessibilityLabel(item.name)
+                .help(Text(item.name))
+                .accessibilityLabel(Text(item.name))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -206,8 +208,8 @@ struct CupIcons: View {
                 }
                 .buttonStyle(BareButton())
                 .focusable(false)
-                .help(item.name)
-                .accessibilityLabel(item.name)
+                .help(Text(item.name))
+                .accessibilityLabel(Text(item.name))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -247,7 +249,7 @@ struct GoalForm: View {
 /// 목표 칸과 그 아래의 설명. 목표 창과 첫 실행의 판이 함께 쓴다.
 struct GoalFields: View {
     @Binding var text: String
-    let detail: String
+    let detail: LocalizedStringKey
     /// 첫 실행의 판에서는 칸과 글자가 더 크다.
     var isLarge = false
     @FocusState private var isFocused: Bool

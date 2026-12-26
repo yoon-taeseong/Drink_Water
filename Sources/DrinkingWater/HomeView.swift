@@ -41,6 +41,7 @@ struct HomeBar: View {
     }
 
     private var date: String {
+        guard Days.isKorean else { return session.day.formatted(Days.style.year().month(.abbreviated).day()) }
         let c = Days.calendar.dateComponents([.year, .month, .day], from: session.day)
         return "\(c.year!). \(c.month!). \(c.day!)"
     }
@@ -131,17 +132,18 @@ struct HomeDeck: View {
         .onAppear { AccessibilityNotification.Announcement("\(Self.tipTitle) \(Self.tipDetail)").post() }
     }
 
-    private static let tipTitle = "메뉴 막대에서도 잴 수 있습니다."
-    private static let tipDetail = "창을 닫아도 앱은 켜져 있습니다."
+    private static let tipTitle = String(localized: "메뉴 막대에서도 잴 수 있습니다.")
+    private static let tipDetail = String(localized: "창을 닫아도 앱은 켜져 있습니다.")
 
     private func summary(isEmpty: Bool) -> some View {
         let day = session.day, total = session.store.total(on: day), isToday = session.isToday
         let detail: String = if let goal = session.store.goal(on: day) {
-            if !isToday, isEmpty { "" } else if total >= goal { "목표를 채웠습니다." } else { "목표까지 \(ml(goal - total))" + (isToday ? "" : " 모자랐습니다.") }
+            if !isToday, isEmpty { "" } else if total >= goal { String(localized: "목표를 채웠습니다.") }
+            else if isToday { String(localized: "목표까지 \(ml(goal - total))") } else { String(localized: "목표까지 \(ml(goal - total)) 모자랐습니다.") }
         } else {
-            isToday ? "목표를 정하면 어항에 물이 찹니다." : "목표를 정하기 전의 날입니다."
+            isToday ? String(localized: "목표를 정하면 어항에 물이 찹니다.") : String(localized: "목표를 정하기 전의 날입니다.")
         }
-        let title = isToday ? "오늘 마신 물" : "이날 마신 물"
+        let title = isToday ? String(localized: "오늘 마신 물") : String(localized: "이날 마신 물")
         return VStack(alignment: .leading, spacing: 1) {
             Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.text)
             if !detail.isEmpty { Text(detail).foregroundStyle(palette.secondaryText) }
@@ -190,6 +192,7 @@ struct HomeDeck: View {
 private struct DayStrip: View {
     let entries: [Store.Entry]
     @Environment(\.palette) private var palette
+    private static let hours = [String(localized: "0시"), String(localized: "6시"), String(localized: "12시"), String(localized: "18시"), String(localized: "24시")]
 
     var body: some View {
         VStack(spacing: 1) {
@@ -215,9 +218,9 @@ private struct DayStrip: View {
             }
             .frame(height: 27)
             HStack(spacing: 0) {
-                ForEach([0, 6, 12, 18, 24], id: \.self) { hour in
-                    Text("\(hour)시")
-                    if hour < 24 { Spacer(minLength: 0) }
+                ForEach(0..<5) { index in
+                    Text(Self.hours[index])
+                    if index < 4 { Spacer(minLength: 0) }
                 }
             }
             .font(.system(size: 10))
@@ -226,13 +229,13 @@ private struct DayStrip: View {
             .frame(height: 12)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(entries.isEmpty ? "마신 시각 없음" : "마신 시각: " + entries.map { "\(clock($0.date)) \(ml(Int($0.ml.rounded())))" }.joined(separator: ", "))
+        .accessibilityLabel(entries.isEmpty ? "마신 시각 없음" : "마신 시각: \(entries.map { "\(clock($0.date)) \(ml(Int($0.ml.rounded())))" }.joined(separator: ", "))")
         .accessibilityAddTraits(.isStaticText)
     }
 }
 
 private func clock(_ date: Date) -> String {
-    date.formatted(Date.FormatStyle(locale: Days.locale, calendar: Days.calendar).hour().minute())
+    date.formatted(Days.style.hour().minute())
 }
 
 struct EntryList: View {

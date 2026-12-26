@@ -368,8 +368,8 @@ final class DotRenderer {
         /// 멈춘 한 장면의 시각
         static let still = 5.6
         static let lines = [
-            (0, "손가락 하나를 대고"), (2.3, "그대로 둔 채 컵을 올리면"), (4.9, "컵 무게를 빼고 물만 셉니다"),
-            (7.4, "목표를 정하면 마신 만큼 어항에 물이 찹니다"),
+            (0, String(localized: "손가락 하나를 대고")), (2.3, String(localized: "그대로 둔 채 컵을 올리면")), (4.9, String(localized: "컵 무게를 빼고 물만 셉니다")),
+            (7.4, String(localized: "목표를 정하면 마신 만큼 어항에 물이 찹니다")),
         ]
     }
 

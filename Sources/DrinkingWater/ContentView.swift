@@ -113,7 +113,7 @@ struct ContentView: View {
             Button("삭제", role: .destructive) { store.remove(cup) }
             Button("취소", role: .cancel) {}
         } message: { cup in
-            Text("\(cup.subject) 지워집니다. 마신 물 기록은 그대로 남습니다.")
+            Text("\"\(cup.name)\"\(cup.particle) 지워집니다. 마신 물 기록은 그대로 남습니다.")
         }
         .environment(\.palette, palette)
         .preferredColorScheme(.light) // 흑백도 바탕이 밝다. 시스템의 다크 모드는 색을 고르는 데만 쓴다.
@@ -171,15 +171,15 @@ struct ContentView: View {
 
     private var screenLabel: String {
         if step == .cup {
-            return "재는 방법 예시. 트랙패드에 손가락 하나를 대고, 그대로 둔 채 컵을 올리면 컵 무게를 빼고 물만 셉니다. 목표를 정하면 마신 만큼 어항에 물이 찹니다."
+            return String(localized: "재는 방법 예시. 트랙패드에 손가락 하나를 대고, 그대로 둔 채 컵을 올리면 컵 무게를 빼고 물만 셉니다. 목표를 정하면 마신 만큼 어항에 물이 찹니다.")
         }
-        return store.percent(on: session.day).map { "어항에 물이 \($0)% 찼습니다" } ?? "빈 어항"
+        return store.percent(on: session.day).map { String(localized: "어항에 물이 \($0)% 찼습니다") } ?? String(localized: "빈 어항")
     }
 
     // MARK: 팝업
 
-    static let unreadable = "저장된 값을 읽지 못했습니다. 기록을 잃지 않도록 새로 저장하지 않습니다."
-    static let trackpadMissing = "내장 트랙패드를 찾지 못했습니다."
+    static let unreadable = String(localized: "저장된 값을 읽지 못했습니다. 기록을 잃지 않도록 새로 저장하지 않습니다.")
+    static let trackpadMissing = String(localized: "내장 트랙패드를 찾지 못했습니다.")
 
     private func open(_ popup: Popup) {
         if store.unreadable, popup.id != Popup.calendar.id { return notice = Self.unreadable }

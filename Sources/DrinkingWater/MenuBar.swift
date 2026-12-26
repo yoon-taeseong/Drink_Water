@@ -28,8 +28,9 @@ final class MenuBar: NSObject, NSPopoverDelegate {
         withObservationTracking {
             let store = session.store, today = session.today
             item.button?.image = MenuBarIcon.image(share: store.share(on: today))
+            let total = ml(store.total(on: today))
             item.button?.setAccessibilityLabel(
-                "Drinking Water, 오늘 \(ml(store.total(on: today)))" + (store.percent(on: today).map { ", 목표의 \($0)%" } ?? "")
+                store.percent(on: today).map { String(localized: "Drinking Water, 오늘 \(total), 목표의 \($0)%") } ?? String(localized: "Drinking Water, 오늘 \(total)")
             )
             // 재는 동안에는 바깥을 눌러도 닫히지 않는다.
             popover.behavior = isMeasuring ? .applicationDefined : .transient

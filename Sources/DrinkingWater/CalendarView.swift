@@ -1,7 +1,8 @@
 import SwiftUI
 
 extension Days {
-    static let weekdays = ["일", "월", "화", "수", "목", "금", "토"]
+    /// 앱의 언어로 쓴 날짜. 한국어는 "2026년 12월", 영어는 "December 2026"처럼 순서도 다르다.
+    static var style: Date.FormatStyle { Date.FormatStyle(locale: locale, calendar: calendar) }
 
     /// 그 달의 날짜를 일요일부터 일곱 칸씩. 달 밖의 칸은 nil.
     static func weeks(of month: Date) -> [[Date?]] {
@@ -25,13 +26,13 @@ struct MiniCalendar: View {
 
     var body: some View {
         let day = session.day, year = Days.number(.year, day)
-        let title = (year == Days.number(.year, session.today) ? "" : "\(year)년 ") + "\(Days.number(.month, day))월"
+        let title = day.formatted(year == Days.number(.year, session.today) ? Days.style.month(.wide) : Days.style.year().month(.wide))
         Button(action: open) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 12, weight: .bold)).padding(.leading, 5)
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
-                        ForEach(Days.weekdays, id: \.self) { Text($0).foregroundStyle(palette.secondaryText).frame(maxWidth: .infinity) }
+                        ForEach(0..<7, id: \.self) { Text(Days.calendar.veryShortStandaloneWeekdaySymbols[$0]).foregroundStyle(palette.secondaryText).frame(maxWidth: .infinity) }
                     }
                     .frame(maxHeight: .infinity)
                     ForEach(Array(Days.weeks(of: day).enumerated()), id: \.offset) { _, week in
@@ -99,9 +100,8 @@ struct CalendarView: View {
         _cursor = State(initialValue: session.day)
     }
 
-    // Text에 숫자를 바로 넣으면 "2,026년"처럼 쉼표가 붙으므로 글자로 만들어 넘긴다.
-    private var yearTitle: String { "\(Days.number(.year, year ?? month))년" }
-    private var monthTitle: String { "\(Days.number(.year, month))년 \(Days.number(.month, month))월" }
+    private var yearTitle: String { (year ?? month).formatted(Days.style.year()) }
+    private var monthTitle: String { month.formatted(Days.style.year().month(.wide)) }
     private var range: ClosedRange<Date> { session.store.months(until: session.today) }
 
     var body: some View {
@@ -202,8 +202,8 @@ struct CalendarView: View {
         let weeks = Days.weeks(of: month)
         return VStack(spacing: 0) {
             HStack(spacing: 1) {
-                ForEach(Days.weekdays, id: \.self) {
-                    Text($0).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.secondaryText)
+                ForEach(0..<7, id: \.self) {
+                    Text(Days.calendar.shortStandaloneWeekdaySymbols[$0]).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.secondaryText)
                         .padding(.trailing, 8).frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
@@ -290,8 +290,8 @@ struct CalendarView: View {
         .overlay {
             if showsRing, isGridFocused, Days.isSame(day, cursor) { Rectangle().strokeBorder(palette.button.opacity(0.55), lineWidth: 3) }
         }
-        .accessibilityLabel("\(Days.number(.month, day))월 \(Days.number(.day, day))일 \(Days.weekdays[Days.number(.weekday, day) - 1])요일\(isToday ? ", 오늘" : "")")
-        .accessibilityValue(isFuture ? "아직 오지 않은 날" : total > 0 ? ml(total) : "기록 없음")
+        .accessibilityLabel(day.formatted(Days.style.month(.wide).day().weekday(.wide)) + (isToday ? ", " + String(localized: "오늘") : ""))
+        .accessibilityValue(isFuture ? String(localized: "아직 오지 않은 날") : total > 0 ? ml(total) : String(localized: "기록 없음"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -313,7 +313,7 @@ struct CalendarView: View {
             showMonths(false)
         }
         return Button(action: go) {
-            Text("\(Days.number(.month, target))월")
+            Text(target.formatted(Days.style.month(.wide)))
                 .font(.system(size: 17, weight: isOpen ? .semibold : .regular))
                 .foregroundStyle(isSelected ? palette.buttonText : isOpen ? palette.text : palette.secondaryText)
                 .padding(.vertical, 5)
