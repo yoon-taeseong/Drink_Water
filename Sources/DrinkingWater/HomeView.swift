@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 키보드로 옮겨 다니는 자리
-enum Spot: Hashable { case today, goal, water, cups, add, register, calendar }
+enum Spot: Hashable { case today, goal, water, cups, add, register, calendar, app, quit }
 
 struct HomeBar: View {
     let session: Session
@@ -87,7 +87,7 @@ struct HomeDeck: View {
     private func summary(isEmpty: Bool) -> some View {
         let day = session.day, total = session.store.total(on: day), isToday = session.isToday
         let detail: String = if let goal = session.store.goal(on: day) {
-            if !isToday, isEmpty { "" } else if total >= goal { "가득 찼습니다." } else { "목표까지 \(ml(goal - total))" + (isToday ? "" : " 모자랐습니다.") }
+            if !isToday, isEmpty { "" } else if total >= goal { "목표를 채웠습니다." } else { "목표까지 \(ml(goal - total))" + (isToday ? "" : " 모자랐습니다.") }
         } else {
             isToday ? "목표를 정하면 어항에 물이 찹니다." : "목표를 정하기 전의 날입니다."
         }
@@ -179,14 +179,16 @@ private func clock(_ date: Date) -> String {
     date.formatted(Date.FormatStyle(locale: Days.locale, calendar: Days.calendar).hour().minute())
 }
 
-private struct EntryList: View {
+struct EntryList: View {
     let entries: [Store.Entry]
     let newEntry: Date?
+    /// 메뉴 막대에서는 세 줄만 보이므로 제목에 몇 번인지 적는다.
+    var isSmall = false
     @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack { Text("마신 물"); Spacer(); Text("측정시간") }
+            HStack { Text(isSmall ? "오늘 기록" : "마신 물"); Spacer(); Text(isSmall ? "\(entries.count)번" : "측정시간") }
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(palette.secondaryText)
                 .padding(.horizontal, 6)
@@ -195,13 +197,13 @@ private struct EntryList: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(Array(entries.enumerated().reversed()), id: \.offset) { _, entry in
-                        EntryRow(entry: entry, isNew: entry.date == newEntry)
+                        EntryRow(entry: entry, isNew: entry.date == newEntry, height: isSmall ? 29 : 31)
                     }
                 }
             }
             .accessibilityLabel("마신 물 기록")
         }
-        .padding(EdgeInsets(top: 4, leading: 10, bottom: 0, trailing: 10))
+        .padding(EdgeInsets(top: isSmall ? 0 : 4, leading: isSmall ? 6 : 10, bottom: 0, trailing: isSmall ? 6 : 10))
         .clipShape(.rect(cornerRadius: 10))
     }
 }
@@ -209,6 +211,7 @@ private struct EntryList: View {
 private struct EntryRow: View {
     let entry: Store.Entry
     let isNew: Bool
+    let height: CGFloat
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var arrived = false
@@ -224,7 +227,7 @@ private struct EntryRow: View {
         .monospacedDigit()
         .foregroundStyle(palette.text)
         .padding(.horizontal, 6)
-        .frame(height: 31)
+        .frame(height: height)
         .overlay(alignment: .top) { Rectangle().fill(palette.line).frame(height: 1) }
         .offset(y: isWaiting ? -14 : 0)
         .opacity(isWaiting ? 0 : 1)

@@ -8,6 +8,8 @@ final class DotRenderer {
     enum Scene: Equatable {
         case blank
         case tank(day: String, total: Int, goal: Int?)
+        /// 메뉴 막대의 가로 어항
+        case strip(day: String, total: Int, goal: Int?)
         case finger
         /// 재는 중. 무게는 매번 바뀌므로 `frame`에 따로 넘긴다. empty는 빈 컵 무게로, 컵을 등록할 때는 없다.
         case cup(empty: Double?)
@@ -29,9 +31,17 @@ final class DotRenderer {
     /// 점마다 마지막으로 찍은 색과 크기. 그대로인 점은 다시 찍지 않는다.
     private var stamped: [UInt32] = []
     private let space: CGColorSpace
+    /// 점 사이의 간격(pt)
+    let pitch: CGFloat
 
     /// space가 화면의 색 공간이면 맥이 그림을 매번 변환하지 않아도 된다.
-    init(space: CGColorSpace? = nil) { self.space = space ?? CGColorSpace(name: CGColorSpace.sRGB)! }
+    init(space: CGColorSpace? = nil, pitch: CGFloat = Style.dotPitch) {
+        self.space = space ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        self.pitch = pitch
+    }
+
+    /// 양 끝에 한 칸씩 남기고 들어가는 점의 수
+    func count(_ length: CGFloat) -> Int { Int((length - pitch * 2) / pitch) }
 
     private var clock = 0.0
     private var lastDate: Date?
@@ -51,8 +61,7 @@ final class DotRenderer {
 
     /// 지금 모습을 그린다. still이면 움직이지 않는 한 장면이다.
     func frame(_ scene: Scene, weight: Double, size: CGSize, scale: CGFloat, palette: Palette, at date: Date, still: Bool) -> CGImage? {
-        let pitch = Style.dotPitch
-        prepare(columns: Int((size.width - 10) / pitch), rows: Int((size.height - 10) / pitch), side: Int(pitch * scale))
+        prepare(columns: count(size.width), rows: count(size.height), side: Int(pitch * scale))
         guard columns > 0, rows > 0 else { return nil }
         let step = still ? 0 : min(0.1, max(0, date.timeIntervalSince(lastDate ?? date)))
         lastDate = date
@@ -64,6 +73,7 @@ final class DotRenderer {
         switch scene {
         case .blank: break
         case .tank(_, let total, let goal): goalLine = drawTank(total, goal, palette, step, still)
+        case .strip(_, let total, let goal): drawStrip(total, goal, palette, step, still)
         case .finger: drawFinger(palette, still)
         case .failed: drawCross(palette)
         case .cup(let empty):
@@ -80,8 +90,11 @@ final class DotRenderer {
         guard next != scene else { return }
         defer { scene = next }
         glass = nil
-        guard case .tank(let day, let total, let goal) = next else { return pour = nil }
-        if pour?.day != day { settle(total, goal) }
+        switch next {
+        case .tank(let day, let total, let goal), .strip(let day, let total, let goal):
+            if pour?.day != day { settle(total, goal) }
+        default: pour = nil
+        }
     }
 
     /// 움직임 없이 바로 그날의 물 높이로 맞춘다.
@@ -118,15 +131,49 @@ final class DotRenderer {
 
     // MARK: 어항
 
-    private func drawTank(_ total: Int, _ goal: Int?, _ palette: Palette, _ step: Double, _ still: Bool) -> (Int, Double)? {
-        let tank = Tank(rows: rows), n = Double(columns), m = Double(rows), t = clock
+    /// 차오르는 물을 step만큼 옮기고, 목표까지 다 찼는지 돌려준다. rise는 차오르는 데 걸리는 시간(초)이다.
+    private func fill(_ total: Int, _ goal: Int?, _ step: Double, _ still: Bool, rise: Double) -> Bool {
         if still { settle(total, goal) }
         if var p = pour {
             p.time += step
-            water = p.from + (p.to - p.from) * ease((p.time - 0.45) / 1.7)
-            pour = p.time > 2.6 ? nil : p
+            water = p.from + (p.to - p.from) * ease((p.time - 0.45) / rise)
+            pour = p.time > rise + 0.9 ? nil : p
         }
-        let isFull = goal.map { total >= $0 } ?? false && water >= Tank.goal - 0.5
+        return goal.map { total >= $0 } ?? false && water >= Tank.goal - 0.5
+    }
+
+    private static let goldfish = ["....oo...", "f..oooo..", "ffoooooeo", "ffooooooo", "f..bbbb..", "....f.f.."]
+
+    /// 왼쪽부터 물이 찬다. 금붕어는 물 앞쪽에서 조금씩 움직이기만 하고 돌지 않는다.
+    private func drawStrip(_ total: Int, _ goal: Int?, _ palette: Palette, _ step: Double, _ still: Bool) {
+        let isFull = fill(total, goal, step, still, rise: 1.2), m = Double(rows), t = clock
+        guard water > 0 else { return }
+        let front = Tank.front(level: water, columns: Double(columns), isFull: isFull)
+        small.setColor(palette.water.rgb)
+        small.move(to: .zero)
+        for y in 0...rows { small.addLine(to: CGPoint(x: front + (isFull ? 1 : sin(Double(y) * 0.8 + t * 2.4) * 0.8), y: Double(y))) }
+        small.addLine(to: CGPoint(x: 0, y: m))
+        small.fillPath()
+        guard front > 13 else { return }
+        let x = (front - 12 + sin(t * 0.7) * 1.4).rounded(), y = ((m - 6) / 2 + sin(t * 1.3) * 1.1).rounded()
+        let fish = palette.fish.rgb, belly = fish + (SIMD3(repeating: 1) - fish) * 0.86
+        for (row, dots) in Self.goldfish.enumerated() {
+            for (column, dot) in dots.enumerated() {
+                switch dot {
+                case "o": small.setColor(fish)
+                case "f": small.setColor(palette.fin.rgb)
+                case "b": small.setColor(belly)
+                case "e": small.setColor((palette.isMono ? palette.white : palette.text).rgb) // 흑백에서는 몸이 글자와 같은 색이다
+                default: continue
+                }
+                small.fill(CGRect(x: x + Double(column), y: y + Double(row), width: 1, height: 1))
+            }
+        }
+    }
+
+    private func drawTank(_ total: Int, _ goal: Int?, _ palette: Palette, _ step: Double, _ still: Bool) -> (Int, Double)? {
+        let tank = Tank(rows: rows), n = Double(columns), m = Double(rows), t = clock
+        let isFull = fill(total, goal, step, still, rise: 1.7)
         full = isFull ? min(1, full + step / 0.6) : 0
         let level = water, risen = full
         func wave(_ x: Double) -> Double { tank.wave(x, time: t, level: level, full: risen, isFull: isFull) }
@@ -265,7 +312,9 @@ final class DotRenderer {
     }
 
     private func drawMeter(_ text: String, _ added: Double, _ palette: Palette, _ step: Double, _ still: Bool) {
-        let size = Tank(rows: rows).fontSize, m = Double(rows), middle = m / 2, x = Double(columns) * 0.8, r = m * 0.36
+        let size = Tank(rows: rows).fontSize, m = Double(rows), middle = m / 2, r = m * 0.36
+        // 메뉴 막대는 좁아서, 네 자리 숫자와 닿지 않게 컵을 오른쪽 끝에 붙인다.
+        let x = rows > 30 ? Double(columns) * 0.8 : Double(columns) - r * 0.8 - 4
         digits(text, was: text, u: 1, baseline: (middle + size * 0.36).rounded(), size: size, color: palette.text.rgb)
 
         // 컵 크기를 모르므로 많아질수록 천천히 올라 넘치지 않게 한다.

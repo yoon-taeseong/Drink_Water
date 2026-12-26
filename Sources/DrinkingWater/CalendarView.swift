@@ -47,8 +47,7 @@ struct MiniCalendar: View {
             }
             .foregroundStyle(palette.text)
             .padding(EdgeInsets(top: 12, leading: 10, bottom: 8, trailing: 10))
-            .modifier(Panel())
-            .overlay { if hovering { RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.5)).blendMode(.plusLighter) } }
+            .modifier(Panel(isHovered: hovering))
             .contentShape(.rect(cornerRadius: 10))
         }
         .buttonStyle(BareButton())

@@ -13,8 +13,8 @@ struct ContentView: View {
         }
     }
 
-    @State private var session = Session(store: Store())
-    @State private var scale = ScaleModel()
+    let session: Session
+    let scale: ScaleModel
     @State private var dots = DotRenderer(space: NSScreen.main?.colorSpace?.cgColorSpace)
     @State private var popup: Popup?
     /// 팝업이 닫힌 뒤에 할 일. 창이 다 닫혀야 키보드가 측정 화면으로 온다.
@@ -38,11 +38,13 @@ struct ContentView: View {
 
     private var store: Store { session.store }
     private var palette: Palette { isDark ? .mono : .color }
+    /// 이 창에서 재고 있을 때만 있다. 메뉴 막대에서 재는 동안에는 nil이다.
+    private var phase: Weighing.Phase? { session.place == .window ? scale.phase : nil }
 
     var body: some View {
         VStack(spacing: 0) {
             Group {
-                if scale.phase == nil {
+                if phase == nil {
                     HomeBar(session: session, focus: $focus, setGoal: { open(.goal) }, weigh: { start(.water) })
                 } else {
                     MeasureBar(session: session)
@@ -57,11 +59,11 @@ struct ContentView: View {
                 isPaused: activeState == .inactive || popup != nil
             )
             .accessibilityLabel(screenLabel)
-            .accessibilityHidden(scale.phase != nil || store.isNew)
+            .accessibilityHidden(phase != nil || store.isNew)
             .padding(.horizontal, Style.margin)
 
             Group {
-                if let phase = scale.phase {
+                if let phase {
                     MeasurePanel(phase: phase, session: session) { Double(scale.liveWeight) }.padding(.top, 12)
                 } else {
                     HomeDeck(
@@ -100,14 +102,14 @@ struct ContentView: View {
         .onReceive(NSApplication.shared.publisher(for: \.effectiveAppearance)) {
             isDark = $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-            session.update(today: .now)
-        }
-        .onChange(of: scale.phase) { _, phase in
+        .onChange(of: phase) { _, phase in
             setWindowButtons(hidden: phase != nil)
-            guard let phase else { return }
-            let text = MeasureText(phase, session)
-            AccessibilityNotification.Announcement("\(text.title). \(text.detail)").post()
+            if let phase { MeasureText(phase, session).announce() }
+        }
+        .onChange(of: session.wantsCup, initial: true) { _, wantsCup in
+            guard wantsCup else { return }
+            session.wantsCup = false
+            open(.cup(nil))
         }
         .onChange(of: window) { titleHeight = window.map { $0.frame.height - $0.contentLayoutRect.height } ?? titleHeight }
         .onAppear {
@@ -116,8 +118,12 @@ struct ContentView: View {
             }
             if store.unreadable { notice = Self.unreadable }
         }
+        // 창을 닫아도 앱이 남고 onDisappear는 불리지 않는다. 취소하지 않으면 메뉴 막대에서도 잴 수 없다.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) {
+            if $0.object as? NSWindow === window, phase != nil { scale.cancel() }
+        }
         .onDisappear {
-            scale.cancel()
+            if phase != nil { scale.cancel() }
             setWindowButtons(hidden: false)
             if let monitor { NSEvent.removeMonitor(monitor) }
             monitor = nil
@@ -127,28 +133,19 @@ struct ContentView: View {
     // MARK: 점 화면
 
     private var scene: DotRenderer.Scene {
-        switch scale.phase {
-        case nil:
-            guard !store.isNew else { return .blank }
-            return .tank(day: Days.key(session.day), total: store.total(on: session.day), goal: store.goal(on: session.day))
-        case .finger: return .finger
-        case .cup: return .cup(empty: session.target == .water ? store.cup?.weight : nil)
-        case .done(let weight):
-            guard session.target == .water, let cup = store.cup else { return .result(grams(Double(weight)), water: 0) }
-            let water = max(0, Double(weight) - cup.weight)
-            return .result(ml(Int(water.rounded())), water: water)
-        case .failed: return .failed
-        }
+        if let phase { return .init(phase, session) }
+        guard !store.isNew else { return .blank }
+        return .tank(day: Days.key(session.day), total: store.total(on: session.day), goal: store.goal(on: session.day))
     }
 
     private var screenLabel: String {
-        guard store.goal(on: session.day) != nil else { return "빈 어항" }
-        return "어항에 물이 \(min(100, Int(store.share(on: session.day) * 100)))% 찼습니다"
+        store.percent(on: session.day).map { "어항에 물이 \($0)% 찼습니다" } ?? "빈 어항"
     }
 
     // MARK: 팝업
 
-    private static let unreadable = "저장된 값을 읽지 못했습니다. 기록을 잃지 않도록 새로 저장하지 않습니다."
+    static let unreadable = "저장된 값을 읽지 못했습니다. 기록을 잃지 않도록 새로 저장하지 않습니다."
+    static let trackpadMissing = "내장 트랙패드를 찾지 못했습니다."
 
     private func open(_ popup: Popup) {
         if store.unreadable, popup.id != Popup.calendar.id { return notice = Self.unreadable }
@@ -181,11 +178,13 @@ struct ContentView: View {
     // MARK: 동작
 
     private func start(_ target: Session.Target) {
+        guard scale.phase == nil else { return } // 메뉴 막대에서 재고 있다
         guard !store.unreadable else { return notice = Self.unreadable }
         session.target = target
+        session.place = .window
         usesTab = false
         scale.start()
-        if scale.trackpadMissing { notice = "내장 트랙패드를 찾지 못했습니다." }
+        if scale.trackpadMissing { notice = Self.trackpadMissing }
     }
 
     private func save(_ weight: Double) {
@@ -215,28 +214,15 @@ struct ContentView: View {
 
     /// 키와 클릭을 처리하고, 처리했으면 true를 돌려준다.
     private func handle(_ event: NSEvent) -> Bool {
-        guard let phase = scale.phase else { return handleHome(event) }
-        // 재는 동안에는 컵 무게로 눌린 클릭을 모두 버린다.
-        guard event.type == .keyDown else { return true }
-        guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
-        if event.isARepeat { return true }
-        switch (event.keyCode, phase) {
-        case (53, _): // Esc
-            scale.cancel()
-        case (49, .done), (49, .failed): // Space
-            scale.start()
-        case (36, .done(let weight)), (76, .done(let weight)): // Return, Enter
-            save(Double(weight))
-        default:
-            break
-        }
-        return true
+        guard scale.phase != nil else { return handleHome(event) }
+        return phase != nil && scale.handle(event, save: save)
     }
 
     /// Space는 고른 컵으로, 숫자 키는 그 번호의 컵으로 잰다. 팝업이 열려 있거나 Tab으로 버튼에 가 있으면 넘긴다.
     private func handleHome(_ event: NSEvent) -> Bool {
+        guard event.window === window || popup != nil else { return false } // 메뉴 막대의 팝오버에서 누른 것이다
         if event.type != .keyDown { usesTab = false } else if event.keyCode == 48 { usesTab = true } // Tab
-        guard event.type == .keyDown, event.window === window, window?.attachedSheet == nil, popup == nil, notice == nil, removing == nil else { return false }
+        guard event.type == .keyDown, window?.attachedSheet == nil, popup == nil, notice == nil, removing == nil else { return false }
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         let isOnButton = usesTab && focus != nil && focus != .cups
         let number = event.characters.flatMap(Int.init) ?? 0

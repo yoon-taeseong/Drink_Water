@@ -96,6 +96,7 @@ struct CupForm: View {
                     Text("삭제").foregroundStyle(palette.danger).padding(.horizontal, 16).frame(height: 30).contentShape(.capsule)
                 }
                 .buttonStyle(BareButton()).tabStop(radius: 15, go)
+                .padding(.leading, -16) // 글자를 위의 "이름:"과 같은 줄에 맞춘다
             }
             Spacer()
             Button("취소") { dismiss() }.buttonStyle(PillButton()).keyboardShortcut(.cancelAction)

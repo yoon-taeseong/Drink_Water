@@ -33,7 +33,7 @@ struct DotScreen: View {
                     .background(palette.screen)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.trailing, 12)
-                    .offset(y: inset(size.height) + (CGFloat(Tank(rows: count(size.height)).goalRow) + 0.5) * Style.dotPitch - 9)
+                    .offset(y: inset(size.height) + (CGFloat(Tank(rows: count(size.height)).goalRow) + 0.5) * renderer.pitch - 9)
             }
         }
         .background {
@@ -48,6 +48,6 @@ struct DotScreen: View {
     }
 
     private var isWeighing: Bool { if case .cup = scene { true } else { false } }
-    private func count(_ length: CGFloat) -> Int { Int((length - 10) / Style.dotPitch) }
-    private func inset(_ length: CGFloat) -> CGFloat { (length - CGFloat(count(length)) * Style.dotPitch) / 2 }
+    private func count(_ length: CGFloat) -> Int { renderer.count(length) }
+    private func inset(_ length: CGFloat) -> CGFloat { (length - CGFloat(count(length)) * renderer.pitch) / 2 }
 }

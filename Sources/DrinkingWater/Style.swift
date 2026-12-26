@@ -22,6 +22,9 @@ enum Style {
     static let bottomHeight: CGFloat = 268
     static let margin: CGFloat = 16
     static let dotPitch: CGFloat = 5
+    /// 메뉴 막대 팝오버. 크기는 design/menubar/index.html의 값이다.
+    static let popoverSize = CGSize(width: 300, height: 320)
+    static let popoverDotPitch: CGFloat = 4
 }
 
 struct Palette: Equatable {
@@ -36,6 +39,8 @@ struct Palette: Equatable {
     var fin = Tone(0xffb871)
     var lamp = Tone(0xff5a1c)
     var danger = Tone(0xcc5a54)
+    /// "물 떠왔어요"처럼 화면에서 가장 중요한 버튼
+    var primary = Tone(0x0066d6)
     var isMono = false
 
     let button = Tone(0x1c1f22)
@@ -53,7 +58,7 @@ struct Palette: Equatable {
     static let mono = Palette(
         body: Tone(0xe4e4e4), panel: Tone(0xf4f4f4), screen: Tone(0xeeeeee), dotOff: Tone(0xdedede),
         text: Tone(0x1c1c1c), secondaryText: Tone(0x555555), water: Tone(0x6a6a6a), fish: Tone(0x1c1c1c),
-        fin: Tone(0xa2a2a2), lamp: Tone(0x1c1c1c), danger: Tone(0x767676), isMono: true
+        fin: Tone(0xa2a2a2), lamp: Tone(0x1c1c1c), danger: Tone(0x767676), primary: Tone(0x1c1f22), isMono: true
     )
 }
 
