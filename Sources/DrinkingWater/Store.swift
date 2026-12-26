@@ -35,6 +35,13 @@ struct Cup: Codable, Equatable, Identifiable {
     var icon: String
     /// 빈 컵의 무게(g)
     var weight: Double
+
+    /// "유리컵"이, "텀블러"가. 받침에 맞는 조사를 붙인다. 숫자는 읽는 소리(이, 사, 오, 구)를 따른다.
+    var subject: String {
+        let last = name.unicodeScalars.last?.value ?? 0, isHangul = (0xAC00...0xD7A3).contains(last)
+        let endsInVowel = isHangul ? (last - 0xAC00) % 28 == 0 : name.last.map("2459".contains) ?? false
+        return "\"\(name)\"\(endsInVowel ? "가" : "이")"
+    }
 }
 
 @MainActor
@@ -110,6 +117,15 @@ final class Store {
         }
         write(cups, "cups")
     }
+
+    /// 고른 컵을 지우면 첫 컵이 골라진다. 기록은 컵과 이어져 있지 않아 그대로 남는다.
+    func remove(_ cup: Cup) {
+        cups.removeAll { $0.id == cup.id }
+        write(cups, "cups")
+    }
+
+    /// 컵도 기록도 없는 첫 실행. 컵을 모두 지웠어도 기록이 있으면 아니다.
+    var isNew: Bool { cups.isEmpty && entries.isEmpty }
 
     // MARK: 기록
 

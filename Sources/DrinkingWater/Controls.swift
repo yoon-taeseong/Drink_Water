@@ -122,7 +122,8 @@ struct Badge: View {
             .foregroundStyle(palette.white)
             .frame(width: size * 0.64, height: size * 0.64)
             .frame(width: size, height: size)
-            .background(palette.isMono ? palette.button : CupColor.find(color).tone, in: .rect(cornerRadius: radius))
+            .background(CupColor.find(color).tone, in: .rect(cornerRadius: radius))
+            .grayscale(palette.isMono ? 1 : 0) // 흑백에서는 컵 색상의 밝기만 남긴다
             .accessibilityHidden(true)
     }
 }

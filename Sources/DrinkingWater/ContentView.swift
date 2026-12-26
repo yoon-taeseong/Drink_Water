@@ -20,6 +20,8 @@ struct ContentView: View {
     /// 팝업이 닫힌 뒤에 할 일. 창이 다 닫혀야 키보드가 측정 화면으로 온다.
     @State private var afterPopup: (() -> Void)?
     @State private var notice: String?
+    /// 정말 지울지 묻고 있는 컵
+    @State private var removing: Cup?
     @State private var newEntry: Date?
     @State private var isDark = false
     @State private var window: NSWindow?
@@ -55,7 +57,7 @@ struct ContentView: View {
                 isPaused: activeState == .inactive || popup != nil
             )
             .accessibilityLabel(screenLabel)
-            .accessibilityHidden(scale.phase != nil || store.cups.isEmpty)
+            .accessibilityHidden(scale.phase != nil || store.isNew)
             .padding(.horizontal, Style.margin)
 
             Group {
@@ -64,7 +66,7 @@ struct ContentView: View {
                 } else {
                     HomeDeck(
                         session: session, focus: $focus, showsRing: usesTab, newEntry: newEntry,
-                        addCup: { open(.cup(nil)) }, editCup: { open(.cup($0)) }, openCalendar: { open(.calendar) }
+                        addCup: { open(.cup(nil)) }, editCup: { open(.cup($0)) }, removeCup: askToRemove, openCalendar: { open(.calendar) }
                     )
                     .padding(.top, 8)
                 }
@@ -86,6 +88,12 @@ struct ContentView: View {
         }
         .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {
             Button("확인") {}
+        }
+        .alert("이 컵을 삭제할까요?", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } }, presenting: removing) { cup in
+            Button("삭제", role: .destructive) { store.remove(cup) }
+            Button("취소", role: .cancel) {}
+        } message: { cup in
+            Text("\(cup.subject) 지워집니다. 마신 물 기록은 그대로 남습니다.")
         }
         .environment(\.palette, palette)
         .preferredColorScheme(.light) // 흑백도 바탕이 밝다. 시스템의 다크 모드는 색을 고르는 데만 쓴다.
@@ -121,7 +129,7 @@ struct ContentView: View {
     private var scene: DotRenderer.Scene {
         switch scale.phase {
         case nil:
-            guard !store.cups.isEmpty else { return .blank }
+            guard !store.isNew else { return .blank }
             return .tank(day: Days.key(session.day), total: store.total(on: session.day), goal: store.goal(on: session.day))
         case .finger: return .finger
         case .cup: return .cup(empty: session.target == .water ? store.cup?.weight : nil)
@@ -148,6 +156,10 @@ struct ContentView: View {
         self.popup = popup
     }
 
+    private func askToRemove(_ cup: Cup) {
+        if store.unreadable { notice = Self.unreadable } else { removing = cup }
+    }
+
     @ViewBuilder
     private func sheet(_ popup: Popup) -> some View {
         switch popup {
@@ -160,9 +172,9 @@ struct ContentView: View {
                 afterPopup = { pour { store.setGoal(goal) } }
             }
         case .cup(let cup):
-            CupForm(cup: cup, count: store.cups.count) { edited in
+            CupForm(cup: cup, cups: store.cups, submit: { edited in
                 if cup == nil { afterPopup = { start(.cup(edited)) } } else { store.save(edited) }
-            }
+            }, remove: cup.map { cup in { afterPopup = { askToRemove(cup) } } })
         }
     }
 
@@ -224,7 +236,7 @@ struct ContentView: View {
     /// Space는 고른 컵으로, 숫자 키는 그 번호의 컵으로 잰다. 팝업이 열려 있거나 Tab으로 버튼에 가 있으면 넘긴다.
     private func handleHome(_ event: NSEvent) -> Bool {
         if event.type != .keyDown { usesTab = false } else if event.keyCode == 48 { usesTab = true } // Tab
-        guard event.type == .keyDown, event.window === window, window?.attachedSheet == nil, popup == nil, notice == nil else { return false }
+        guard event.type == .keyDown, event.window === window, window?.attachedSheet == nil, popup == nil, notice == nil, removing == nil else { return false }
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         let isOnButton = usesTab && focus != nil && focus != .cups
         let number = event.characters.flatMap(Int.init) ?? 0

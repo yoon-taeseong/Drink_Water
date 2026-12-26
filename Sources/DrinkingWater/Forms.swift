@@ -11,7 +11,7 @@ private struct FormFrame<Content: View, Buttons: View>: View {
             Text(title).font(.system(size: 14, weight: .bold)).padding(.bottom, 16).accessibilityAddTraits(.isHeader)
             content
             Rectangle().fill(palette.line).frame(height: 1)
-            HStack(spacing: 8) { Spacer(); buttons }.padding(.top, 14)
+            HStack(spacing: 8) { buttons }.padding(.top, 14)
         }
         .font(.system(size: 13))
         .foregroundStyle(palette.text)
@@ -46,6 +46,8 @@ struct CupForm: View {
     let title: String
     let action: String
     let submit: (Cup) -> Void
+    /// 새 컵이면 nil이다.
+    let remove: (() -> Void)?
     @State private var cup: Cup
     @State private var showsIcons = false
     @FocusState private var isNameFocused: Bool
@@ -54,12 +56,15 @@ struct CupForm: View {
     @Environment(\.palette) private var palette
 
     /// cup이 nil이면 새 컵이다.
-    init(cup: Cup?, count: Int, submit: @escaping (Cup) -> Void) {
+    init(cup: Cup?, cups: [Cup], submit: @escaping (Cup) -> Void, remove: (() -> Void)? = nil) {
         title = cup.map { "‘\($0.name)’ 정보" } ?? "컵 추가"
         action = cup == nil ? "빈 컵 재기" : "확인"
         self.submit = submit
+        self.remove = remove
+        // 컵을 지운 뒤에도 이름이 겹치지 않게 아직 쓰지 않은 번호를 고른다.
+        let number = ((cups.count + 1)...).first { n in !cups.contains { $0.name == "컵 \(n)" } }!
         _cup = State(initialValue: cup ?? Cup(
-            name: count == 0 ? "유리컵" : "컵 \(count + 1)", color: CupColor.initial(count), icon: CupIcon.all[0].id, weight: 0
+            name: cups.isEmpty ? "유리컵" : "컵 \(number)", color: CupColor.initial(cups.count), icon: CupIcon.all[0].id, weight: 0
         ))
     }
 
@@ -76,18 +81,23 @@ struct CupForm: View {
                     .onChange(of: cup.name) { if cup.name.count > Self.maxName { cup.name = String(cup.name.prefix(Self.maxName)) } }
             }
             HStack(alignment: .top, spacing: 0) {
-                // 흑백에서는 색이 보이지 않으므로 고르지 않는다. 색은 저장해 둔다.
-                if !palette.isMono {
-                    Text("색상:").frame(width: 44, height: 24, alignment: .leading).accessibilityHidden(true)
-                    colors
-                    Rectangle().fill(palette.line).frame(width: 1, height: 52).padding(.horizontal, 18)
-                }
-                Text("아이콘:").frame(width: palette.isMono ? 44 : nil, height: 24, alignment: .leading).accessibilityHidden(true)
-                iconButton.padding(.leading, palette.isMono ? 0 : 10)
+                Text("색상:").frame(width: 44, height: 24, alignment: .leading).accessibilityHidden(true)
+                colors
+                Rectangle().fill(palette.line).frame(width: 1, height: 52).padding(.horizontal, 18)
+                Text("아이콘:").frame(height: 24).accessibilityHidden(true)
+                iconButton.padding(.leading, 10)
             }
             .padding(.top, 16)
             .padding(.bottom, 18)
         } buttons: {
+            if let remove {
+                let go = { remove(); dismiss() }
+                Button(action: go) {
+                    Text("삭제").foregroundStyle(palette.danger).padding(.horizontal, 16).frame(height: 30).contentShape(.capsule)
+                }
+                .buttonStyle(BareButton()).tabStop(radius: 15, go)
+            }
+            Spacer()
             Button("취소") { dismiss() }.buttonStyle(PillButton()).keyboardShortcut(.cancelAction)
             Button(action) {
                 cup.name = name
@@ -107,6 +117,7 @@ struct CupForm: View {
                     Circle().fill(color.tone).strokeBorder(.black.opacity(0.2), lineWidth: 0.5)
                         .overlay { if isSelected { Circle().fill(palette.white).frame(width: 7.5, height: 7.5) } }
                         .frame(width: 20, height: 20)
+                        .grayscale(palette.isMono ? 1 : 0)
                 }
                 .buttonStyle(BareButton())
                 .focusable(false)
@@ -210,6 +221,7 @@ struct GoalForm: View {
             .padding(.top, 12)
             .padding(.bottom, 16)
         } buttons: {
+            Spacer()
             Button("취소") { dismiss() }.buttonStyle(PillButton()).keyboardShortcut(.cancelAction)
             Button("확인") {
                 if let goal { submit(goal) }

@@ -59,6 +59,31 @@ struct StoreTests {
         #expect(defaults.data(forKey: "entries") == saved)
     }
 
+    @Test(arguments: [("지브리 유리컵", "이"), ("텀블러", "가"), ("텀블러 1", "이"), ("컵 4", "가"), ("Mug", "이")])
+    func cupNameTakesMatchingParticle(name: String, particle: String) {
+        #expect(glass(name: name).subject == "\"\(name)\"\(particle)")
+    }
+
+    /// 마지막 컵까지 지워도 기록은 남고, 다시 열 때 예전 cupWeight에서 되살아나지 않는다.
+    @Test func removedCupsStayRemoved() throws {
+        let defaults = emptyDefaults()
+        defaults.set(300.0, forKey: "cupWeight")
+        let store = Store(defaults: defaults), old = try #require(store.cup), other = glass(name: "텀블러")
+        store.add(ml: 250, at: day("2026-12-25"))
+        store.save(other)
+        #expect(store.cup == other)
+
+        store.remove(other)
+        #expect(store.cup == old)
+        #expect(Store(defaults: defaults).cups == [old])
+
+        store.remove(old)
+        let reopened = Store(defaults: defaults)
+        #expect(reopened.cups.isEmpty && !reopened.isNew)
+        #expect(reopened.total(on: day("2026-12-25")) == 250)
+        #expect(defaults.double(forKey: "cupWeight") == 300)
+    }
+
     @Test(arguments: ["cups", "goals", "entries"])
     func neverOverwritesUnreadableData(key: String) {
         let defaults = emptyDefaults(), broken = Data("깨진 값".utf8)
@@ -67,6 +92,7 @@ struct StoreTests {
         let store = Store(defaults: defaults)
         #expect(store.unreadable)
         store.save(glass())
+        store.remove(glass())
         store.add(ml: 300)
         store.setGoal(2_000)
         #expect(defaults.data(forKey: key) == broken)

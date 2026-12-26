@@ -25,13 +25,13 @@ struct HomeBar: View {
                     .padding(.leading, 4)
             }
             Spacer()
+            if !session.store.isNew, session.isToday {
+                Button("목표 정하기", action: setGoal)
+                    .buttonStyle(KeyButton(kind: .secondary))
+                    .tabStop(setGoal)
+                    .focused(focus, equals: .goal)
+            }
             if !session.store.cups.isEmpty {
-                if session.isToday {
-                    Button("목표 정하기", action: setGoal)
-                        .buttonStyle(KeyButton(kind: .secondary))
-                        .tabStop(setGoal)
-                        .focused(focus, equals: .goal)
-                }
                 Button("물 떠왔어요 (Space)", action: weigh)
                     .buttonStyle(KeyButton())
                     .tabStop(weigh)
@@ -55,23 +55,24 @@ struct HomeDeck: View {
     let newEntry: Date?
     let addCup: () -> Void
     let editCup: (Cup) -> Void
+    let removeCup: (Cup) -> Void
     let openCalendar: () -> Void
     @Environment(\.palette) private var palette
 
     var body: some View {
-        let entries = session.store.entries(on: session.day), hasCups = !session.store.cups.isEmpty
+        let entries = session.store.entries(on: session.day)
         VStack(spacing: 4) {
             HStack(spacing: 12) {
-                if hasCups {
+                if !session.store.isNew {
                     summary(isEmpty: entries.isEmpty).frame(width: 216, alignment: .leading)
                     DayStrip(entries: entries)
                 }
             }
             .frame(height: 44)
             HStack(spacing: 12) {
-                CupKeys(store: session.store, focus: focus, showsRing: showsRing, add: addCup, edit: editCup).frame(width: 216)
+                CupKeys(store: session.store, focus: focus, showsRing: showsRing, add: addCup, edit: editCup, remove: removeCup).frame(width: 216)
                 Group {
-                    if !hasCups { firstRun } else if entries.isEmpty { empty } else { EntryList(entries: entries, newEntry: newEntry) }
+                    if !entries.isEmpty { EntryList(entries: entries, newEntry: newEntry) } else if session.store.cups.isEmpty { firstRun } else { empty }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .modifier(Panel())
@@ -239,6 +240,7 @@ private struct CupKeys: View {
     let showsRing: Bool
     let add: () -> Void
     let edit: (Cup) -> Void
+    let remove: (Cup) -> Void
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -307,11 +309,15 @@ private struct CupKeys: View {
         .focusable(false)
         .modifier(FocusRing(isOn: isSelected && showsRing && focus.wrappedValue == .cups, radius: 10))
         .simultaneousGesture(TapGesture(count: 2).onEnded { edit(cup) })
-        .contextMenu { Button("컵 정보 보기") { store.select(cup); edit(cup) } }
+        .contextMenu {
+            Button("컵 정보 보기") { store.select(cup); edit(cup) }
+            Button("컵 삭제", role: .destructive) { remove(cup) }
+        }
         .id(cup.id)
         .accessibilityLabel(cup.name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityAction(named: "컵 정보 보기") { edit(cup) }
+        .accessibilityAction(named: "컵 삭제") { remove(cup) }
     }
 
     private var addKey: some View {

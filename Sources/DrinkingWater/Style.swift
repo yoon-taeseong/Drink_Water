@@ -35,6 +35,7 @@ struct Palette: Equatable {
     var fish = Tone(0xff5a1c)
     var fin = Tone(0xffb871)
     var lamp = Tone(0xff5a1c)
+    var danger = Tone(0xcc5a54)
     var isMono = false
 
     let button = Tone(0x1c1f22)
@@ -52,7 +53,7 @@ struct Palette: Equatable {
     static let mono = Palette(
         body: Tone(0xe4e4e4), panel: Tone(0xf4f4f4), screen: Tone(0xeeeeee), dotOff: Tone(0xdedede),
         text: Tone(0x1c1c1c), secondaryText: Tone(0x555555), water: Tone(0x6a6a6a), fish: Tone(0x1c1c1c),
-        fin: Tone(0xa2a2a2), lamp: Tone(0x1c1c1c), isMono: true
+        fin: Tone(0xa2a2a2), lamp: Tone(0x1c1c1c), danger: Tone(0x767676), isMono: true
     )
 }
 
