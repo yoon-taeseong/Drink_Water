@@ -66,3 +66,6 @@ probe-logs/
 
 # 앱 빌드 결과
 dist/
+
+# 이 맥에만 두는 설계 문서
+docs/DESIGN.md
